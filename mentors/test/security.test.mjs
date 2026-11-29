@@ -199,3 +199,148 @@ test("the therapist endpoints are not rate limited or otherwise changed by this"
   for (let i = 0; i < 3; i++) assert.equal((await worker.fetch(post("/api/lead", { name: "בדיקה", phone: "0501234567" }, "192.0.2.50"), env, {})).status, 200);
   assert.equal(env.sqlite.prepare("SELECT count(*) n FROM mentor_rate").get().n, 0);
 });
+
+/* ---------- 6. cross-site and content-type gate (both mentor POST routes) ---------- */
+test("cross-site requests are 403, nothing stored; same-origin and no-Origin still work", async () => {
+  const env = open();
+  const count = () => env.sqlite.prepare("SELECT count(*) n FROM mentor_intakes").get().n;
+  const j = await submit(env);
+  const before = count();
+  const routes = ["/api/mentor-intake", `/api/mentor-intake/${j.id}/email`];
+  const body = p => p.endsWith("/email") ? { ok: true, token: j.token } : person();
+  for (const p of routes) {
+    for (const h of [{ origin: "https://evil.example" }, { origin: "https://setting.test.evil.example" }, { origin: "http://setting.test:8080" },
+      { origin: "null" }, { origin: "not a url" }, { "sec-fetch-site": "cross-site" },
+      { origin: "https://setting.test", "sec-fetch-site": "cross-site" }]) {
+      const r = await worker.fetch(post(p, body(p), "203.0.113.20", h), env, {});
+      assert.equal(r.status, 403, p + " " + JSON.stringify(h));
+      assert.deepEqual(await r.json(), { ok: false, error: "forbidden" });
+    }
+  }
+  assert.equal(count(), before, "no cross-site intake stored");
+  assert.equal(env.sqlite.prepare("SELECT email_sent FROM mentor_intakes WHERE id = ?").get(j.id).email_sent, 0, "no cross-site report applied");
+  // allowed: same origin, same-origin / same-site / none fetch metadata, no Origin at all (curl, preview server tools)
+  for (const h of [{ origin: "https://setting.test" }, { "sec-fetch-site": "same-origin" }, { "sec-fetch-site": "same-site" }, { "sec-fetch-site": "none" }, {}])
+    assert.equal((await worker.fetch(post("/api/mentor-intake", person(), "203.0.113.21", h), env, {})).status, 200, JSON.stringify(h));
+  // local preview: the page at http://localhost:8788 posts with Origin http://localhost:8788 to the same host
+  const local = new Request("http://localhost:8788/api/mentor-intake", { method: "POST",
+    headers: { "content-type": "application/json", origin: "http://localhost:8788", "sec-fetch-site": "same-origin" }, body: JSON.stringify(person()) });
+  assert.equal((await worker.fetch(local, env, {})).status, 200, "preview server origin");
+  const r = await worker.fetch(post(`/api/mentor-intake/${j.id}/email`, { ok: true, token: j.token }, "203.0.113.22", { origin: "https://setting.test" }), env, {});
+  assert.equal(r.status, 200);
+  assert.equal(env.sqlite.prepare("SELECT email_sent FROM mentor_intakes WHERE id = ?").get(j.id).email_sent, 1, "same-origin report applied");
+});
+
+test("Content-Type must be application/json (415), on both routes", async () => {
+  const env = open();
+  const j = await submit(env);
+  const count = () => env.sqlite.prepare("SELECT count(*) n FROM mentor_intakes").get().n;
+  const before = count();
+  for (const p of ["/api/mentor-intake", `/api/mentor-intake/${j.id}/email`]) {
+    const payload = JSON.stringify(p.endsWith("/email") ? { ok: true, token: j.token } : person());
+    for (const ct of ["text/plain", "text/plain;charset=UTF-8", "application/x-www-form-urlencoded", "multipart/form-data; boundary=x",
+      "application/jsonp", "application/json-patch+json", ""]) {
+      const r = await worker.fetch(req(p, { method: "POST", headers: ct ? { "content-type": ct } : {}, body: payload }), env, {});
+      assert.equal(r.status, 415, p + " " + (ct || "(none)"));
+      assert.deepEqual(await r.json(), { ok: false, error: "unsupported_media_type" });
+    }
+    const noBody = await worker.fetch(req(p, { method: "POST" }), env, {});
+    assert.equal(noBody.status, 415, p + " no body, no content-type");
+  }
+  assert.equal(count(), before);
+  assert.equal(env.sqlite.prepare("SELECT email_sent FROM mentor_intakes WHERE id = ?").get(j.id).email_sent, 0);
+  for (const ct of ["application/json", "Application/JSON", "application/json; charset=utf-8"])
+    assert.equal((await worker.fetch(req("/api/mentor-intake", { method: "POST", headers: { "content-type": ct }, body: JSON.stringify(person()) }), env, {})).status, 200, ct);
+});
+
+/* ---------- 7. streamed body cap ---------- */
+// A body stream that produces `total` bytes in 64 KB chunks and records how much the worker actually pulled.
+function bigStream(total, chunk = 65536) {
+  const s = { pulled: 0, cancelled: false };
+  s.body = new ReadableStream({
+    pull(c) {
+      if (s.pulled >= total) return c.close();
+      const n = Math.min(chunk, total - s.pulled);
+      s.pulled += n;
+      c.enqueue(new Uint8Array(n).fill(0x20)); // spaces: valid JSON whitespace, so only the size can reject it
+    },
+    cancel() { s.cancelled = true; },
+  }, { highWaterMark: 0 });
+  return s;
+}
+const streamReq = (p, s, headers = {}) => req(p, { method: "POST", body: s.body, duplex: "half",
+  headers: { "content-type": "application/json", "cf-connecting-ip": "203.0.113.30", ...headers } });
+
+test("body cap: streamed body without Content-Length is cut off just after 2.5 MB, not read to the end", async () => {
+  const mentorSrc = workerSrc.slice(workerSrc.indexOf("// ---- Mentors"), workerSrc.indexOf("export default {"));
+  assert.doesNotMatch(mentorSrc, /request\.(text|json|arrayBuffer|formData|blob)\(\)/, "no unbounded body reads on mentor routes");
+  const env = open();
+  const s = bigStream(50_000_000);
+  const r = await worker.fetch(streamReq("/api/mentor-intake", s), env, {});
+  assert.equal(r.status, 413);
+  assert.deepEqual(await r.json(), { ok: false, error: "too_large" });
+  assert.ok(s.pulled <= 2_500_000 + 3 * 65536, `read ${s.pulled} bytes of 50 MB`);
+  assert.ok(s.cancelled, "stream cancelled");
+  assert.equal(env.sqlite.prepare("SELECT count(*) n FROM mentor_intakes").get().n, 0);
+});
+
+test("body cap: a lying small Content-Length does not get past the cap; a large one is refused without reading", async () => {
+  const env = open();
+  const lie = bigStream(10_000_000);
+  // undici computes no length for a stream, so the header is whatever the client claims
+  const r1 = await worker.fetch(streamReq("/api/mentor-intake", lie, { "content-length": "100" }), env, {});
+  assert.equal(r1.status, 413);
+  assert.ok(lie.pulled <= 2_500_000 + 3 * 65536, `read ${lie.pulled}`);
+  const honest = bigStream(10_000_000);
+  const r2 = await worker.fetch(streamReq("/api/mentor-intake", honest, { "content-length": "10000000" }), env, {});
+  assert.equal(r2.status, 413);
+  assert.equal(honest.pulled, 0, "declared oversize body is not read at all");
+  // just under the cap is fine (a real photo-sized body)
+  const ok = JSON.stringify(person({ extra: "x".repeat(2_400_000) }));
+  assert.equal((await worker.fetch(post("/api/mentor-intake", ok), env, {})).status, 200);
+});
+
+test("body cap: email report body is capped at 4 KB, streamed", async () => {
+  const env = open();
+  const j = await submit(env);
+  const s = bigStream(5_000_000, 1024);
+  const r = await worker.fetch(streamReq(`/api/mentor-intake/${j.id}/email`, s), env, {});
+  assert.equal(r.status, 413);
+  assert.ok(s.pulled <= 4096 + 3 * 1024, `read ${s.pulled}`);
+  const padded = JSON.stringify({ ok: true, token: j.token, error: "x".repeat(5000) });
+  assert.equal((await worker.fetch(post(`/api/mentor-intake/${j.id}/email`, padded), env, {})).status, 413);
+  assert.equal(env.sqlite.prepare("SELECT email_sent FROM mentor_intakes WHERE id = ?").get(j.id).email_sent, 0);
+});
+
+/* ---------- 8. photo link expiry ---------- */
+const photoUrl = j => `/files/m/${j.token}/${j.files[0].id}`;
+const expiry = (env, id) => env.sqlite.prepare("SELECT photo_expires_at e, created_at c FROM mentor_intakes WHERE id = ?").get(id);
+const days = (e, c) => (Date.parse(e + "Z") - Date.parse(c + "Z")) / 86400_000;
+
+test("photo links expire: default 30 days, 404 after expiry, same 404 as a wrong token", async () => {
+  const env = open();
+  const j = await photoOf(env, [{ mime: "image/jpeg", data: b64(jpeg) }]);
+  const x = expiry(env, j.id);
+  assert.equal(days(x.e, x.c), 30, "default TTL");
+  assert.equal((await worker.fetch(req(photoUrl(j)), env, {})).status, 200, "before expiry");
+  const set = v => env.sqlite.prepare("UPDATE mentor_intakes SET photo_expires_at = ? WHERE id = ?").run(v, j.id);
+  set(new Date(Date.now() - 1000).toISOString().slice(0, 19).replace("T", " "));
+  const gone = await worker.fetch(req(photoUrl(j)), env, {});
+  const wrong = await worker.fetch(req(`/files/m/${"0".repeat(32)}/${j.files[0].id}`), env, {});
+  assert.equal(gone.status, 404, "after expiry");
+  assert.deepEqual([gone.status, [...gone.headers], await gone.text()], [wrong.status, [...wrong.headers], await wrong.text()], "indistinguishable");
+  set(null);
+  assert.equal((await worker.fetch(req(photoUrl(j)), env, {})).status, 404, "NULL expiry: never served (fail closed)");
+  set(new Date(Date.now() + 3600_000).toISOString().slice(0, 19).replace("T", " "));
+  assert.equal((await worker.fetch(req(photoUrl(j)), env, {})).status, 200, "future expiry served again");
+  assert.equal(env.sqlite.prepare("SELECT count(*) n FROM mentor_intake_files WHERE intake_id = ?").get(j.id).n, 1, "expiry does not delete the photo");
+});
+
+test("photo TTL comes from MENTOR_PHOTO_TTL_DAYS (1..365), bad values fall back to 30", async () => {
+  for (const [v, want] of [["7", 7], ["1", 1], ["365", 365], ["9999", 365], ["0", 30], ["-5", 30], ["abc", 30], [undefined, 30]]) {
+    const env = { ...open(), MENTOR_PHOTO_TTL_DAYS: v };
+    const j = await photoOf(env, [{ mime: "image/jpeg", data: b64(jpeg) }]);
+    const x = expiry(env, j.id);
+    assert.equal(days(x.e, x.c), want, String(v));
+  }
+});

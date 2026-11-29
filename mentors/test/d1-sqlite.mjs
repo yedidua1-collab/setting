@@ -1,5 +1,6 @@
 // Minimal Cloudflare D1 stand-in for local tests, backed by node:sqlite (in memory by default).
 // Supports what worker.js uses: prepare(sql).bind(...).first() / .run() / .all().
+// The tables come straight from db/schema.sql (including mentor_intakes.photo_expires_at), so the test DB can't drift from it.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

@@ -116,12 +116,55 @@ function checkPhoto(f) {
   return { mime: type, data: b64, name: clip(f.name, 200) };
 }
 
+// Cross-site / content-type gate for the mentor POST endpoints. The pages post same-origin JSON with fetch(), so:
+// - Origin, when present, must be this host (a missing Origin is allowed: same-origin GET-less tools, curl, old browsers);
+//   "null" (sandboxed iframes, file://) counts as cross-site.
+// - Sec-Fetch-Site: cross-site is refused.
+// - Content-Type must be application/json (a plain cross-site <form> can't send that without a CORS preflight, which we never answer).
+function mentorGate(request) {
+  const origin = request.headers.get("origin");
+  if (origin !== null) {
+    let host = null;
+    try { host = origin === "null" ? null : new URL(origin).host; } catch {}
+    if (host !== new URL(request.url).host) return json({ ok: false, error: "forbidden" }, 403);
+  }
+  if ((request.headers.get("sec-fetch-site") || "").toLowerCase() === "cross-site") return json({ ok: false, error: "forbidden" }, 403);
+  const ct = (request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+  if (ct !== "application/json") return json({ ok: false, error: "unsupported_media_type" }, 415);
+  return null;
+}
+
+// Reads the body as a stream and stops as soon as it passes `max` bytes (the rest is never read).
+// Returns the text, or null when over the cap. Content-Length is only used as a fast early reject, never trusted.
+async function readCapped(request, max) {
+  if (Number(request.headers.get("content-length") || 0) > max) { request.body?.cancel().catch(() => {}); return null; }
+  if (!request.body) return "";
+  const reader = request.body.getReader(), chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > max) { reader.cancel().catch(() => {}); return null; }
+    chunks.push(value);
+  }
+  const all = new Uint8Array(total);
+  let o = 0;
+  for (const c of chunks) { all.set(c, o); o += c.byteLength; }
+  return new TextDecoder().decode(all);
+}
+const MENTOR_MAX_REPORT_BODY = 4096;
+// Photo links stop working after this many days (Worker var MENTOR_PHOTO_TTL_DAYS, default 30, max 365).
+// The photo itself stays in D1 until deleted by hand (see README, retention).
+const photoTtlDays = env => { const n = Math.floor(Number(env.MENTOR_PHOTO_TTL_DAYS)); return Number.isFinite(n) && n >= 1 ? Math.min(n, 365) : 30; };
+
 async function handleMentorIntake(request, env) {
-  if (Number(request.headers.get("content-length") || 0) > MENTOR_MAX_BODY) return json({ ok: false, error: "too_large" }, 413);
+  const gate = mentorGate(request);
+  if (gate) return gate;
   if (await hit(env, await ipKey(request, env, "intake"), 3600) > limit(env, "MENTOR_INTAKE_PER_IP_HOUR")) return tooMany();
   await pruneRate(env);
-  const raw = await request.text();
-  if (raw.length > MENTOR_MAX_BODY) return json({ ok: false, error: "too_large" }, 413);
+  const raw = await readCapped(request, MENTOR_MAX_BODY);
+  if (raw === null) return json({ ok: false, error: "too_large" }, 413);
   let d;
   try { d = JSON.parse(raw); } catch { return json({ ok: false, error: "bad_request" }, 400); }
   if (!d || typeof d !== "object") return json({ ok: false, error: "bad_request" }, 400);
@@ -138,8 +181,9 @@ async function handleMentorIntake(request, env) {
   if (d.source && typeof d.source === "object") for (const k of ["utm_source", "utm_medium", "utm_campaign", "ref"]) { const v = clip(d.source[k], 80); if (v) source[k] = v; }
   const token = newToken();
   const row = await env.DB.prepare(
-    "INSERT INTO mentor_intakes (token, answers, full_name, phone, email, source) VALUES (?, ?, ?, ?, ?, ?) RETURNING id"
-  ).bind(token, JSON.stringify(answers), full_name, phone, email, Object.keys(source).length ? JSON.stringify(source) : null).first();
+    "INSERT INTO mentor_intakes (token, answers, full_name, phone, email, source, photo_expires_at) VALUES (?, ?, ?, ?, ?, ?, datetime('now', ?)) RETURNING id"
+  ).bind(token, JSON.stringify(answers), full_name, phone, email, Object.keys(source).length ? JSON.stringify(source) : null,
+    `+${photoTtlDays(env)} days`).first();
   const saved = [];
   const photo = checkPhoto((Array.isArray(d.files) ? d.files : [])[0]); // at most one photo; anything after the first is ignored
   if (photo) {
@@ -153,9 +197,13 @@ async function handleMentorIntake(request, env) {
 // The browser reports whether its FormSubmit email went out. Needs the intake's secret token; first report wins.
 // Always answers {ok:true} so the response says nothing about whether the id or token exists.
 async function handleMentorEmailReport(request, env, id) {
+  const gate = mentorGate(request);
+  if (gate) return gate;
   if (await hit(env, await ipKey(request, env, "report"), 3600) > limit(env, "MENTOR_REPORT_PER_IP_HOUR")) return tooMany();
   try {
-    const r = await request.json();
+    const raw = await readCapped(request, MENTOR_MAX_REPORT_BODY);
+    if (raw === null) return json({ ok: false, error: "too_large" }, 413);
+    const r = JSON.parse(raw);
     if (!isToken(r.token)) return json({ ok: true });
     const row = await env.DB.prepare("SELECT token FROM mentor_intakes WHERE id = ? AND email_sent = 0 AND email_error IS NULL").bind(id).first();
     if (!row || !safeEqual(row.token, r.token)) return json({ ok: true });
@@ -171,8 +219,9 @@ const PHOTO_HEADERS = { "cache-control": "private, no-store", "x-content-type-op
 async function serveMentorPhoto(env, token, id) {
   const notFound = () => new Response("Not found", { status: 404, headers: { "cache-control": "no-store", "x-robots-tag": "noindex" } });
   if (!isToken(token) || !Number.isSafeInteger(id) || id < 1) return notFound();
-  const f = await env.DB.prepare("SELECT f.mime, f.data, i.token FROM mentor_intake_files f JOIN mentor_intakes i ON i.id = f.intake_id WHERE f.id = ?")
-    .bind(id).first();
+  // Expired (or missing expiry) links are the same 404 as a wrong token.
+  const f = await env.DB.prepare(`SELECT f.mime, f.data, i.token FROM mentor_intake_files f JOIN mentor_intakes i ON i.id = f.intake_id
+    WHERE f.id = ? AND i.photo_expires_at IS NOT NULL AND i.photo_expires_at > datetime('now')`).bind(id).first();
   if (!f || !safeEqual(f.token, token) || !/^image\/(jpeg|png|webp)$/.test(f.mime)) return notFound();
   const bytes = Uint8Array.from(atob(f.data), c => c.charCodeAt(0));
   return new Response(bytes, { headers: { "content-type": f.mime, ...PHOTO_HEADERS } });

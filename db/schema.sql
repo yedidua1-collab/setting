@@ -55,7 +55,8 @@ CREATE TABLE IF NOT EXISTS mentor_intakes (
   status TEXT NOT NULL DEFAULT 'new',  -- new / in_progress / sketch_sent / live
   notes TEXT,
   email_sent INTEGER NOT NULL DEFAULT 0,
-  email_error TEXT
+  email_error TEXT,
+  photo_expires_at TEXT                -- UTC 'YYYY-MM-DD HH:MM:SS'; the photo link 404s after this (MENTOR_PHOTO_TTL_DAYS, default 30). NULL = link never works.
 );
 CREATE TABLE IF NOT EXISTS mentor_intake_files (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
