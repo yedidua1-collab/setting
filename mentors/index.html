@@ -196,6 +196,7 @@ section.block{padding-block:clamp(56px,8vw,110px)}
 
 /* about yedidya */
 .me{display:grid;grid-template-columns:auto 1fr;gap:clamp(20px,4vw,40px);align-items:center;max-width:860px}
+.me .ph-letter{width:clamp(120px,18vw,180px);aspect-ratio:4/5;border-radius:20px;border:6px solid #fff;background:var(--pen-soft);color:var(--pen);display:grid;place-items:center;font-family:var(--font-display);font-size:3.4rem;transform:rotate(-2deg)}
 .me img{width:clamp(120px,18vw,180px);aspect-ratio:4/5;object-fit:cover;border-radius:20px;border:6px solid #fff;box-shadow:0 20px 40px -28px rgba(31,42,68,.6);transform:rotate(-2deg)}
 .me h2{font-size:clamp(1.5rem,1.1rem + 1.5vw,2.1rem);margin-bottom:10px}
 .me p{color:var(--ink-2)}
@@ -364,7 +365,7 @@ footer{padding-block:36px 48px;color:var(--ink-2);font-size:.92rem}
           <li class="rv"><span class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg></span><div><b>פנייה בלחיצה</b><span>כפתור וואטסאפ עם הודעה מוכנה, וטופס קצר שמגיע אליך למייל.</span></div></li>
           <li class="rv"><span class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg></span><div><b>בנוי קודם לנייד</b><span>רוב המועמדים יפתחו את הקישור מהטלפון, אז מתחילים משם.</span></div></li>
           <li class="rv"><span class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg></span><div><b>מוכן לשיתוף ולגוגל</b><span>תמונה וכותרת יפות כששולחים קישור, ותגיות בסיסיות לחיפוש.</span></div></li>
-          <li class="rv"><span class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg></span><div><b>מעקב שמכבד פרטיות</b><span>רואים כמה נכנסו ומה לחצו, בלי עוגיות מעקב ובלי פיקסלים.</span></div></li>
+          <li class="rv"><span class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg></span><div><b>סטטיסטיקה בסיסית</b><span>כמה נכנסו ועל מה לחצו. בלי פיקסלים של רשתות חברתיות, ואת הכלי בוחרים יחד.</span></div></li>
           <li class="rv"><span class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg></span><div><b>נגישות</b><span>ניגודיות טובה, ניווט במקלדת והתחשבות במי שביקש פחות תנועה.</span></div></li>
         </ul>
         <aside class="addons rv" aria-labelledby="add-h">
@@ -434,7 +435,7 @@ footer{padding-block:36px 48px;color:var(--ink-2);font-size:.92rem}
   <section class="block alt" aria-labelledby="me-h">
     <div class="wrap">
       <div class="me rv">
-        <img src="/images/yedidya.jpg" alt="ידידיה, בונה האתרים של Setting" width="180" height="225">
+        <img src="/images/yedidya.jpg" alt="ידידיה, בונה האתרים של Setting" width="180" height="225" onerror="this.outerHTML='<span class=&quot;ph-letter&quot; role=&quot;img&quot; aria-label=&quot;ידידיה&quot;>י</span>'">
         <div>
           <span class="eyebrow">מי בונה</span>
           <h2 id="me-h">נעים להכיר, אני ידידיה</h2>
@@ -454,7 +455,7 @@ footer{padding-block:36px 48px;color:var(--ink-2);font-size:.92rem}
         <details class="rv"><summary>כמה זה עולה וכמה זמן זה לוקח?</summary><div class="ans">זה תלוי בהיקף ובתוספות. אחרי שאני קורא את השאלון אני שולח הצעה מסודרת, ורק אז מחליטים אם להתקדם. מילוי השאלון לא מחייב בכלום.</div></details>
         <details class="rv"><summary>אין לי תמונה מקצועית. מה עושים?</summary><div class="ans">תמונה פשוטה מהטלפון, באור טוב ועם רקע נקי, עובדת מצוין. אם אין תמונה בכלל, אפשר להתחיל בלי ולהוסיף אחר כך.</div></details>
         <details class="rv"><summary>אפשר להציג המלצות של מועמדים?</summary><div class="ans">אפשר, רק אם המועמדים אישרו בכתב לפרסם את הדברים, ובאופן שהם בחרו (שם מלא, שם פרטי או בלי שם). בשאלון יש מקום לציין אם יש כאלה. דף טוב עובד גם בלעדיהן.</div></details>
-        <details class="rv"><summary>מה קורה עם התשובות שלי בשאלון?</summary><div class="ans">הן מגיעות רק אליי, ומשמשות רק לבניית הדף שלך. בתחתית השאלון מוסבר בדיוק איפה הן נשמרות ואיך מבקשים למחוק אותן.</div></details>
+        <details class="rv"><summary>מה קורה עם התשובות שלי בשאלון?</summary><div class="ans">הן נשמרות במאגר הפניות של Setting, ועותק שלהן מגיע אליי במייל דרך FormSubmit, שירות לשליחת טפסים. עד השליחה הטיוטה נשמרת רק בדפדפן שלך, ואחרי שליחה מוצלחת היא נמחקת משם. רק אני קורא את התשובות, והן משמשות רק לבניית הדף שלך. אפשר לבקש למחוק אותן בכל רגע. <a href="/mentors/start#privacy">כל הפרטים נמצאים בשאלון</a>.</div></details>
         <details class="rv"><summary>אפשר לעדכן את הדף אחרי שהוא עולה?</summary><div class="ans">כן. מחזור קבלה חדש, שירות חדש או שינוי בפרטים, ואפשר לעדכן. את דרך העדכון נסגור יחד כשנדבר.</div></details>
       </div>
     </div>

@@ -392,11 +392,13 @@ footer a{color:var(--ink-2)}
         </div>
 
         <div class="privacy" id="privacy">
-          <h3>לאן התשובות הולכות</h3>
+          <h3>מה נשמר, ואיפה</h3>
           <ul>
-            <li>התשובות נשלחות רק לידידיה מ-Setting, ומשמשות רק לבניית הדף שלך ולהצעה עבורו.</li>
-            <li>הן נשמרות במאגר הפניות של Setting ונשלחות למייל של ידידיה דרך שירות שליחת טפסים (FormSubmit). הן לא נמכרות ולא מועברות לאף אחד אחר.</li>
-            <li>עד השליחה, הטיוטה נשמרת רק בדפדפן שלך במכשיר הזה.</li>
+            <li><b>אצל Setting:</b> התשובות, והתמונה אם צירפת, נשמרות במאגר הפניות של Setting. עותק של התשובות נשלח למייל של ידידיה דרך FormSubmit, שירות חיצוני לשליחת טפסים. התמונה לא נשלחת במייל, רק קישור אליה.</li>
+            <li>אם השמירה במאגר לא מצליחה, התשובות מגיעות רק במייל, והתמונה לא נשמרת. במקרה כזה תופיע בסוף בקשה לשלוח את התמונה בוואטסאפ.</li>
+            <li>רק ידידיה קורא את התשובות, והן משמשות רק לבניית הדף שלך ולהצעה עבורו. הן לא נמכרות ולא מועברות לאף אחד אחר, חוץ מ-FormSubmit שמעביר את המייל.</li>
+            <li><b>בדפדפן שלך:</b> עד השליחה, הטיוטה נשמרת ב-localStorage של הדפדפן במכשיר הזה, ונמחקת אחרי שליחה מוצלחת. אם הגעת מקישור שמסמן מאיפה באת (למשל מפוסט), המקור נשמר ב-sessionStorage עד שסוגרים את הלשונית, ונשלח יחד עם התשובות. בדף הראשי, הבחירה בין לשון זכר לנקבה נשמרת ב-localStorage.</li>
+            <li>הדפים עצמם לא יוצרים עוגיות, ואין בהם פיקסלים של רשתות חברתיות. הגופנים נטענים מ-Google Fonts, ולכן גוגל רואה את כתובת ה-IP שלך כשהדף נטען.</li>
             <li>אפשר לבקש לראות או למחוק את התשובות בכל רגע, בוואטסאפ או במייל.</li>
             <li>חשוב: לא לכתוב כאן שמות או פרטים מזהים של מועמדים.</li>
           </ul>
@@ -414,7 +416,7 @@ footer a{color:var(--ink-2)}
         <button type="submit" class="btn btn-pen" id="submitBtn" hidden>שליחת השאלון לידידיה</button>
       </div>
       <div class="send-err" id="sendErr" role="alert" hidden><p>השאלון לא נשלח, כנראה בגלל החיבור. התשובות שמורות כאן. אפשר לנסות שוב, או להעתיק אותן ולשלוח לי בוואטסאפ.</p><button type="button" class="btn btn-ghost" id="copyBtn2" style="margin-top:10px">העתקת כל התשובות</button><p class="copied" id="copied2" aria-live="polite"></p></div>
-      <p class="save-note">התשובות נשמרות אוטומטית במכשיר הזה, אז אפשר לעצור ולחזור אחר כך.</p>
+      <p class="save-note">הטיוטה נשמרת אוטומטית בדפדפן הזה בלבד, אז אפשר לעצור ולחזור אחר כך.</p>
     </form>
 
     <section class="finish" id="done" hidden>
@@ -439,7 +441,7 @@ footer a{color:var(--ink-2)}
 /* ===== הגדרות ===== */
 const WHATSAPP_NUMBER = "972527732544";
 const LEAD_EMAIL = "yedidua1@gmail.com";        // התשובות נשלחות לכאן (FormSubmit), כמו ב-/start
-const API_URL = "/api/mentor-intake";           // ראו mentors/README.md: עדיין לא מחובר ב-Worker
+const API_URL = "/api/mentor-intake";           // worker/worker.js → handleMentorIntake
 const DRAFT_KEY = "setting-mentor-intake-draft-v1";
 const ANALYTICS_ENDPOINT = null;
 /* ================== */
@@ -448,6 +450,9 @@ const ANALYTICS_ENDPOINT = null;
 (function () {
   const off = navigator.doNotTrack === "1" || window.doNotTrack === "1" || navigator.globalPrivacyControl === true;
   const debug = /[?&]debug-track\b/.test(location.search);
+  const qs = new URLSearchParams(location.search), utm = {};
+  for (const k of ["utm_source", "utm_medium", "utm_campaign", "ref"]) if (qs.get(k)) utm[k] = qs.get(k).slice(0, 80);
+  try { if (Object.keys(utm).length) sessionStorage.setItem("setting-utm", JSON.stringify(utm)); } catch {}
   window.track = function (name, props = {}) {
     const ev = { name, path: location.pathname, ...props };
     (window.__events = window.__events || []).push(ev);
@@ -620,10 +625,10 @@ form.addEventListener("submit", async e => {
   window.__summary = summary(v);
   let out = null;
   try {
-    const payload = { ...v, website: form.elements.website.value, source: source(), files: files.photo ? [{ kind: "photo", mime: files.photo.mime, name: files.photo.name, data: files.photo.data }] : [] };
+    const payload = { ...v, website: form.elements.website.value, consent: form.elements.consent.checked, source: source(), files: files.photo ? [{ kind: "photo", mime: files.photo.mime, name: files.photo.name, data: files.photo.data }] : [] };
     const res = await fetch(API_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
     const j = await res.json().catch(() => ({}));
-    if (res.ok && j.ok) out = j;
+    if (res.ok && j.ok && j.id) out = j;
   } catch {}
   const mail = await sendEmail(out, v);
   if (out) reportEmail(out, mail);
