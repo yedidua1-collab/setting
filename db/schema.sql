@@ -41,3 +41,35 @@ CREATE TABLE IF NOT EXISTS intake_files (
   name TEXT,
   data TEXT NOT NULL                   -- base64 (resized in the browser)
 );
+
+-- Mentors questionnaire (/mentors/start). Separate tables so the therapist intakes stay untouched.
+CREATE TABLE IF NOT EXISTS mentor_intakes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  token TEXT NOT NULL,                 -- secret used in the photo link sent by email
+  answers TEXT NOT NULL,               -- JSON of all answers (fields listed in QUESTIONS in mentors/start.html)
+  full_name TEXT NOT NULL,
+  phone TEXT NOT NULL,
+  email TEXT NOT NULL,
+  source TEXT,                         -- JSON: utm_source / utm_medium / utm_campaign / ref
+  status TEXT NOT NULL DEFAULT 'new',  -- new / in_progress / sketch_sent / live
+  notes TEXT,
+  email_sent INTEGER NOT NULL DEFAULT 0,
+  email_error TEXT,
+  photo_expires_at TEXT                -- UTC 'YYYY-MM-DD HH:MM:SS'; the photo link 404s after this (MENTOR_PHOTO_TTL_DAYS, default 30). NULL = link never works.
+);
+CREATE TABLE IF NOT EXISTS mentor_intake_files (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  intake_id INTEGER NOT NULL REFERENCES mentor_intakes(id),
+  mime TEXT NOT NULL,
+  name TEXT,
+  data TEXT NOT NULL                   -- base64 (resized in the browser)
+);
+
+-- Rate limiting for the mentors questionnaire endpoints (fixed windows). key = "<scope>:<sha256(salt|ip) cut to 32 hex>"
+-- or "global:intakes". Raw IPs are never stored. Rows older than 2 days are deleted on each intake.
+CREATE TABLE IF NOT EXISTS mentor_rate (
+  key TEXT PRIMARY KEY,
+  window_start INTEGER NOT NULL,       -- unix seconds, start of the current window
+  count INTEGER NOT NULL
+);

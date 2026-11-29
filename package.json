@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
+    "test": "node build.mjs && node --test --no-warnings mentors/test/worker.test.mjs mentors/test/security.test.mjs mentors/test/admin.test.mjs",
     "deploy": "node build.mjs && npx wrangler deploy"
   }
 }

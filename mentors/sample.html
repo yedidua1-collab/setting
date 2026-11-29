@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>דוגמה: דף של מלווה לתואר שני | Setting</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="דף לדוגמה בלבד של מלווה בדויה לתואר שני בפסיכולוגיה, שנבנה כדי להמחיש את השירות של Setting.">
+<meta name="theme-color" content="#F7F2F4">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='32' fill='%238C4A6B'/%3E%3Ctext x='32' y='44' font-family='Georgia,serif' font-size='34' fill='%23fff' text-anchor='middle'%3E%D7%A0%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;500;600;700&family=Frank+Ruhl+Libre:wght@400;500;700&display=swap">
+<style>
+/* A fictional mentor, in a different palette than Setting, to show that each page gets its own look. */
+:root{
+  --bg:#F7F2F4;--bg-2:#EFE5EA;--card:#FFFFFF;--line:#E6D7DF;
+  --ink:#3A2440;--ink-2:#6B5670;--acc:#8C4A6B;--acc-deep:#713A56;--soft:#EBDCE4;--gold:#E9C46A;
+  --font-display:"Frank Ruhl Libre","Times New Roman",serif;
+  --font-body:"Assistant","Segoe UI",Arial,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:1.08rem;line-height:1.75;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+h1,h2,h3{font-family:var(--font-display);font-weight:500;line-height:1.25;margin:0;text-wrap:balance}
+p{margin:0}
+a{color:inherit}
+:focus-visible{outline:2.5px solid var(--acc);outline-offset:3px;border-radius:8px}
+.wrap{max-width:1080px;margin-inline:auto;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
+
+.demo-bar{background:#1F2A44;color:#F6F1E7;font-size:.92rem;position:sticky;top:0;z-index:40}
+.demo-bar .wrap{display:flex;gap:12px;align-items:center;justify-content:space-between;min-height:48px;flex-wrap:wrap;padding-block:6px}
+.demo-bar b{background:#F4E3A1;color:#1F2A44;border-radius:999px;padding:2px 12px;margin-inline-end:8px;font-size:.85rem}
+.demo-bar a{color:#F4E3A1;font-weight:600;white-space:nowrap}
+
+header.top{padding-block:18px}
+.top .wrap{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.name{font-family:var(--font-display);font-size:1.35rem;text-decoration:none}
+.name small{display:block;font-family:var(--font-body);font-size:.85rem;color:var(--ink-2);line-height:1.2}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 24px;border-radius:999px;font:600 1.02rem/1.2 var(--font-body);text-decoration:none;cursor:pointer;border:1.5px solid transparent;transition:background .2s,transform .2s}
+.btn:hover{transform:translateY(-1px)}
+.btn-acc{background:var(--acc);color:#fff}.btn-acc:hover{background:var(--acc-deep)}
+.btn-line{border-color:var(--acc);color:var(--acc);background:transparent}.btn-line:hover{background:var(--soft)}
+.btn-sm{min-height:44px;padding:0 18px;font-size:.96rem}
+
+.hero{padding-block:clamp(24px,5vw,64px) clamp(48px,7vw,88px)}
+.hero .wrap{display:grid;grid-template-columns:1.2fr .8fr;gap:clamp(24px,5vw,60px);align-items:center}
+.eb{color:var(--acc);font-weight:700;font-size:.95rem}
+.hero h1{font-size:clamp(2rem,1.3rem + 2.8vw,3.3rem);margin:10px 0 16px}
+.hero p{color:var(--ink-2);font-size:1.15rem;max-width:34rem}
+.ctas{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+.portrait{aspect-ratio:4/5;border-radius:48% 52% 44% 56% / 40% 42% 58% 60%;background:radial-gradient(circle at 35% 30%,#F3E6EC,#D9B9C9 70%);display:grid;place-items:center;position:relative;max-width:360px;width:100%;margin-inline:auto}
+.portrait span{font-family:var(--font-display);font-size:clamp(4rem,10vw,7rem);color:var(--acc)}
+.portrait small{position:absolute;bottom:14%;font-size:.85rem;color:var(--ink-2);background:rgba(255,255,255,.8);padding:4px 12px;border-radius:999px}
+
+section.s{padding-block:clamp(52px,7vw,96px)}
+.s.alt{background:var(--card);border-block:1px solid var(--line)}
+.head{max-width:42rem;margin-bottom:32px;display:grid;gap:10px}
+.head h2{font-size:clamp(1.65rem,1.2rem + 1.8vw,2.4rem)}
+.head p{color:var(--ink-2)}
+
+.feel{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.feel div{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 20px;color:var(--ink-2)}
+.feel-end{margin-top:22px;font-family:var(--font-display);font-size:1.25rem}
+
+.svcs{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.svc{background:var(--bg);border:1px solid var(--line);border-radius:22px;padding:24px;display:grid;gap:10px;align-content:start}
+.svc .n{width:42px;height:42px;border-radius:50%;background:var(--soft);color:var(--acc);display:grid;place-items:center;font-family:var(--font-display);font-size:1.2rem}
+.svc h3{font-size:1.25rem;font-weight:700}
+.svc p{color:var(--ink-2);font-size:1rem}
+.svc ul{margin:0;padding-inline-start:1.1em;color:var(--ink-2);font-size:.97rem}
+
+.story{display:grid;grid-template-columns:.8fr 1.2fr;gap:clamp(24px,5vw,56px);align-items:start}
+.story blockquote{margin:0;font-family:var(--font-display);font-size:clamp(1.4rem,1.1rem + 1.2vw,1.9rem);line-height:1.4;border-inline-start:4px solid var(--gold);padding-inline-start:20px}
+.story .txt{display:grid;gap:14px;color:var(--ink-2)}
+.facts{font-size:.95rem;color:var(--ink-2);border-top:1px solid var(--line);padding-top:14px}
+
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chips span{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 16px}
+
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;counter-reset:s}
+.steps li{background:var(--bg);border-radius:20px;padding:22px;display:grid;gap:6px}
+.steps li::before{counter-increment:s;content:counter(s);font-family:var(--font-display);font-size:2rem;color:var(--acc);line-height:1}
+.steps b{font-size:1.1rem}
+.steps p{color:var(--ink-2);font-size:1rem}
+
+.faq{max-width:780px;display:grid;gap:10px}
+.faq details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:0 20px}
+.faq summary{cursor:pointer;padding:16px 0;font-weight:700;list-style:none;min-height:54px;display:flex;align-items:center}
+.faq summary::-webkit-details-marker{display:none}
+.faq p{padding-bottom:18px;color:var(--ink-2)}
+
+.contact{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,5vw,56px);align-items:start}
+.contact form{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px;display:grid;gap:12px}
+.contact input{width:100%;font:400 1.05rem var(--font-body);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;min-height:50px;background:var(--bg);color:var(--ink)}
+.contact label{font-weight:600;font-size:.98rem}
+.contact small{color:var(--ink-2);font-size:.88rem}
+.demo-note{background:#FFF7DB;border:1px solid #EAD9A0;border-radius:12px;padding:10px 14px;font-size:.92rem;color:#5B4A1A}
+
+footer{padding-block:30px 40px;font-size:.9rem;color:var(--ink-2);text-align:center}
+
+@media (max-width:860px){
+  .hero .wrap,.story,.contact{grid-template-columns:1fr}
+  .svcs,.steps{grid-template-columns:1fr}
+  .portrait{max-width:200px}
+}
+@media (max-width:560px){
+  .feel{grid-template-columns:1fr}
+  .ctas .btn{flex:1 1 100%}
+  .top .btn-sm{display:none}
+  .demo-bar{font-size:.85rem}
+  .portrait{max-width:170px}
+}
+</style>
+</head>
+<body>
+<div class="demo-bar" role="note">
+  <div class="wrap"><span><b>דוגמה להמחשה</b>מלווה בדויה, הפרטים לא אמיתיים</span><a href="/mentors" data-track="sample_back">חזרה ל-Setting</a></div>
+</div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="name" href="#">נועה כרמי<small>ליווי לתואר שני בפסיכולוגיה</small></a>
+    <a class="btn btn-acc btn-sm" href="#contact">לשיחת היכרות</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <span class="eb">למועמדים לתואר שני בפסיכולוגיה</span>
+        <h1>עוזרת לך לספר את הסיפור שלך, במילים שלך.</h1>
+        <p>ליווי אישי בכתיבת התיאור העצמי ובהכנה לראיונות הקבלה. נפגשים בזום, או בתל אביב למי שמעדיף פנים אל פנים.</p>
+        <div class="ctas">
+          <a class="btn btn-acc" href="#contact">לשיחת היכרות קצרה</a>
+          <a class="btn btn-line" href="#how">איך נראה הליווי?</a>
+        </div>
+      </div>
+      <div class="portrait" aria-hidden="true"><span>נ</span><small>כאן תופיע התמונה שלך</small></div>
+    </div>
+  </section>
+
+  <section class="s alt">
+    <div class="wrap">
+      <div class="head"><h2>אולי זה מוכר לך</h2></div>
+      <div class="feel">
+        <div>פתחת מסמך חדש כבר כמה פעמים, ובכל פעם נשאר רק המשפט הראשון.</div>
+        <div>יש לך מלא חוויות, ולא ברור איזו מהן "שווה" להיכנס לתיאור.</div>
+        <div>כתבת טיוטה, וכשקראת אותה שוב היא נשמעה כמו של כל אחד אחר.</div>
+        <div>הראיונות מתקרבים, ואין לך מושג מה ישאלו.</div>
+      </div>
+      <p class="feel-end">לא צריך להגיע עם טקסט. מספיק להגיע.</p>
+    </div>
+  </section>
+
+  <section class="s" id="how">
+    <div class="wrap">
+      <div class="head"><h2>במה אני מלווה</h2><p>אפשר לבחור שלב אחד, או ללכת יחד לאורך כל הדרך.</p></div>
+      <div class="svcs">
+        <article class="svc"><span class="n">1</span><h3>התיאור העצמי</h3><p>מחפשים יחד את הרגעים שבאמת מספרים מי את או אתה, וכותבים בסבבים עד שהטקסט נשמע כמוך.</p></article>
+        <article class="svc"><span class="n">2</span><h3>הכנה לראיונות</h3><p>תרגול אישי של ראיון קבלה, עם משוב אחרי כל סבב, כדי להגיע לראיון בידיעה מה רוצים לספר.</p></article>
+        <article class="svc"><span class="n">3</span><h3>ליווי מלא</h3><p>מהבחירה במסלולים, דרך הכתיבה והראיונות, ועד ההחלטה איפה ללמוד.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="s alt">
+    <div class="wrap story">
+      <blockquote>גם אני ישבתי מול עמוד ריק וחשבתי שאין לי מה לספר.</blockquote>
+      <div class="txt">
+        <p>כשהגשתי לתואר שני, כתבתי את התיאור העצמי שלי שוב ושוב. רק בגרסה האחרונה הבנתי שהסיפור שחיפשתי היה כל הזמן בעבודה שלי כמדריכה בתנועת נוער, ולא בשורות על הציונים.</p>
+        <p>מאז אני מלווה מועמדים, ומה שהכי משמח אותי זה הרגע שבו מישהו קורא את הטיוטה שלו ואומר "זה באמת אני".</p>
+        <p class="facts">B.A. בפסיכולוגיה · M.A. בפסיכולוגיה קלינית (פרטים בדויים לדוגמה)</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="s">
+    <div class="wrap">
+      <div class="head"><h2>למי זה מתאים</h2><p>מועמדים בכל המסלולים, בהגשה ראשונה או חוזרת.</p></div>
+      <div class="chips"><span>קלינית</span><span>חינוכית</span><span>התפתחותית</span><span>שיקומית</span><span>הגשה ראשונה</span><span>הגשה חוזרת</span><span>מגישים לצד עבודה</span></div>
+    </div>
+  </section>
+
+  <section class="s alt">
+    <div class="wrap">
+      <div class="head"><h2>איך מתחילים</h2></div>
+      <ol class="steps">
+        <li><b>שולחים הודעה</b><p>בוואטסאפ או בטופס. אפשר לכתוב רק "אשמח לשמוע".</p></li>
+        <li><b>שיחת היכרות</b><p>שיחה קצרה ובלי התחייבות, כדי לראות אם זה מתאים.</p></li>
+        <li><b>מפגש ראשון</b><p>מדברים על הדרך שלך, ומשם מתחילים לכתוב.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="s">
+    <div class="wrap">
+      <div class="head"><h2>שאלות שחוזרות</h2></div>
+      <div class="faq">
+        <details><summary>כמה זה עולה?</summary><p>המחיר תלוי בסוג הליווי. אני שולחת את כל הפרטים בשיחת ההיכרות.</p></details>
+        <details><summary>את כותבת את התיאור במקומי?</summary><p>לא. אני שואלת, מכוונת ומעירה, אבל הטקסט נשאר שלך ובקול שלך.</p></details>
+        <details><summary>אפשר להצטרף גם קרוב למועד ההגשה?</summary><p>כן, נבדוק יחד בשיחה מה אפשר להספיק.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="s alt" id="contact">
+    <div class="wrap contact">
+      <div class="head" style="margin:0">
+        <h2>לא בטוח שזה מתאים? אפשר פשוט לשאול.</h2>
+        <p>אני חוזרת לכל הודעה. אפשר בוואטסאפ, ואפשר להשאיר פרטים כאן.</p>
+        <div class="ctas"><a class="btn btn-acc" href="#contact" aria-disabled="true" onclick="return false">וואטסאפ לנועה</a></div>
+      </div>
+      <form onsubmit="return false" aria-label="טופס לדוגמה">
+        <p class="demo-note">זה טופס לדוגמה בלבד, והוא לא שולח כלום.</p>
+        <label for="s_name">שם</label><input id="s_name" type="text" disabled>
+        <label for="s_phone">טלפון</label><input id="s_phone" type="tel" disabled>
+        <button class="btn btn-acc" type="submit" disabled>שליחה</button>
+        <small>הפרטים מגיעים רק אליי.</small>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer>דף לדוגמה שנבנה ב-<a href="/mentors">Setting</a> · מלווה בדויה, לצורך המחשה בלבד</footer>
+<script>
+(function () {
+  const debug = /[?&]debug-track\b/.test(location.search);
+  window.track = (name, props = {}) => { const ev = { name, path: location.pathname, ...props }; (window.__events = window.__events || []).push(ev); if (debug) console.log("[track]", ev); };
+  document.addEventListener("click", e => { const a = e.target.closest("[data-track]"); if (a) track(a.dataset.track); });
+  track("page_view");
+})();
+</script>
+</body>
+</html>
