@@ -1,6 +1,7 @@
 // Checks for the /mentors pages. Needs the preview server running (node mentors/preview-server.mjs).
 // Run: node mentors/test/check.mjs [screenshot-dir]
-// Never sends real email: formsubmit.co is intercepted.
+// The questionnaire sends nothing to third parties: any request to formsubmit.co is recorded (and blocked) and fails the checks.
+import fs from "node:fs";
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const BASE = process.env.BASE || "http://localhost:8788";
@@ -16,11 +17,14 @@ async function open(url, width, height) {
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
   page.on("console", m => { if (m.type() === "error" && !/fonts\.g|404/.test(m.text())) errors.push(m.text()); });
-  const mails = [];
-  await page.route("https://formsubmit.co/**", r => { mails.push(JSON.parse(r.request().postData() || "{}")); r.fulfill({ status: 200, contentType: "application/json", body: '{"success":"true"}' }); });
+  const third = []; // requests to the old email service, if any
+  page.on("request", r => { if (/formsubmit/i.test(r.url())) third.push(r.url()); });
+  await page.route(/formsubmit/i, r => r.abort());
+  const saved = []; // Worker answers to POST /api/mentor-intake
+  page.on("response", async r => { if (r.url().endsWith("/api/mentor-intake") && r.request().method() === "POST") saved.push(await r.json().catch(() => null)); });
   await page.goto(BASE + url, { waitUntil: "networkidle" });
   await page.evaluate(() => document.fonts && document.fonts.ready);
-  return { ctx, page, errors, mails };
+  return { ctx, page, errors, third, saved };
 }
 async function layout(page, label) {
   const r = await page.evaluate(() => {
@@ -45,6 +49,13 @@ async function shot(page, name) {
   await page.screenshot({ path: `${shots}/${name}-fold.png` });
 }
 
+{
+  const src = fs.readFileSync(new URL("../start.html", import.meta.url), "utf8");
+  ok(!/formsubmit/i.test(src), "start.html: no 'formsubmit' anywhere in the source");
+  ok(!src.includes("yedidua1@gmail.com") && !/LEAD_EMAIL/.test(src), "start.html: no email address / LEAD_EMAIL in the source");
+  const served = await (await fetch(BASE + "/mentors/start")).text();
+  ok(!/formsubmit/i.test(served) && !served.includes("yedidua1@gmail.com"), "start (served): no 'formsubmit' and no email address");
+}
 for (const [w, h, tag] of [[390, 844, "mobile"], [1280, 860, "desktop"]]) {
   console.log(`\n${tag} ${w}px`);
   {
@@ -76,7 +87,7 @@ for (const [w, h, tag] of [[390, 844, "mobile"], [1280, 860, "desktop"]]) {
     await ctx.close();
   }
   {
-    const { ctx, page, errors, mails } = await open("/mentors/start?utm_source=test", w, h);
+    const { ctx, page, errors, third, saved } = await open("/mentors/start?utm_source=test", w, h);
     await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
     await page.reload({ waitUntil: "networkidle" });
     await layout(page, "start step 1");
@@ -113,18 +124,18 @@ for (const [w, h, tag] of [[390, 844, "mobile"], [1280, 860, "desktop"]]) {
     await page.click("#submitBtn");
     await page.waitForSelector("#done:not([hidden])", { timeout: 5000 }).catch(() => {});
     ok(await page.isVisible("#done"), "start: success screen shown");
-    ok(mails.length === 1 && mails[0]["1. שם"] === "בדיקה אוטומטית" && mails[0]["10. עיר/אזור"] === "חיפה", "start: email payload has the answers");
-    ok(mails[0] && /utm_source=test/.test(mails[0]["מקור הגעה"] || ""), "start: traffic source (captured on this page) attached");
+    ok(third.length === 0, "start: no request to formsubmit.co during a full submit " + third.join(" "));
     ok(await page.isHidden("#photoNote"), "start: no 'send the photo on WhatsApp' note when the server saved it");
     await page.waitForTimeout(600);
     const rows = await (await fetch(BASE + "/__dev/mentor-intakes")).json();
     const row = rows[rows.length - 1] || {};
     ok(row.full_name === "בדיקה אוטומטית" && row.answers.city === "חיפה" && row.answers.services?.includes("כתיבת התיאור העצמי"), "start: stored in the (local) database with answers JSON");
     ok(row.photos === 1 && row.source?.utm_source === "test", "start: photo + source stored");
-    ok(row.email_sent === 1, "start: email report reached the worker (email_sent = 1)");
-    const link = mails[0] && mails[0]["5. תמונה"];
-    const img = link && link.includes("/files/m/") ? await fetch(link) : null;
-    ok(img && img.status === 200 && img.headers.get("content-type") === "image/jpeg", "start: photo link in the email works " + link);
+    ok(row.email_sent === 0 && row.email_error === null, "start: the page no longer reports an email to the worker");
+    const out = saved[saved.length - 1] || {};
+    const link = out.token && out.files && out.files[0] ? `${BASE}/files/m/${out.token}/${out.files[0].id}` : null;
+    const img = link ? await fetch(link) : null;
+    ok(img && img.status === 200 && img.headers.get("content-type") === "image/jpeg", "start: private photo link works " + link);
     const ev = await page.evaluate(() => window.__events.map(e => e.name));
     ok(ev.includes("form_submit"), "start: form_submit event fired");
     ok(await page.evaluate(() => !localStorage.getItem("setting-mentor-intake-draft-v1")), "start: draft cleared after sending");
@@ -132,34 +143,22 @@ for (const [w, h, tag] of [[390, 844, "mobile"], [1280, 860, "desktop"]]) {
     ok(errors.length === 0, "start: no JS errors " + errors.join(" | "));
     await ctx.close();
   }
-  {
-    const { ctx, page } = await open("/mentors/start", w, h);
-    await page.unroute("https://formsubmit.co/**");
-    await page.route("https://formsubmit.co/**", r => r.abort());
-    await page.route("**/api/mentor-intake", r => r.fulfill({ status: 404, body: "Not found" }));
+  for (const [why, fulfil] of [["worker 500", r => r.fulfill({ status: 500, contentType: "application/json", body: '{"ok":false,"error":"server"}' })],
+    ["worker 429", r => r.fulfill({ status: 429, contentType: "application/json", body: '{"ok":false,"error":"rate_limited"}' })],
+    ["network error", r => r.abort()]]) {
+    // Worker save fails: nothing counts as sent; error state with copy + WhatsApp, no email anywhere.
+    const { ctx, page, third } = await open("/mentors/start", w, h);
+    await page.route("**/api/mentor-intake", fulfil);
     await page.evaluate(() => localStorage.setItem("setting-mentor-intake-draft-v1", JSON.stringify({ step: 3, v: { full_name: "x y", phone: "0500000000", email: "a@b.co" } })));
     await page.reload({ waitUntil: "networkidle" });
     await page.check("#consent");
     await page.click("#submitBtn");
     await page.waitForSelector("#sendErr:not([hidden])", { timeout: 5000 }).catch(() => {});
-    ok(await page.isVisible("#sendErr"), "start: error + copy fallback when nothing could be sent");
-    await ctx.close();
-  }
-  {
-    // Server save fails, email works: still counts as sent, and asks for the photo on WhatsApp.
-    const { ctx, page, mails } = await open("/mentors/start", w, h);
-    await page.route("**/api/mentor-intake", r => r.fulfill({ status: 500, contentType: "application/json", body: '{"ok":false}' }));
-    await page.evaluate(() => localStorage.clear());
-    await page.reload({ waitUntil: "networkidle" });
-    await page.fill("#full_name", "רק מייל");
-    await page.setInputFiles("#file_photo", PHOTO);
-    await page.waitForSelector(".drop .preview:not([hidden])", { timeout: 5000 }).catch(() => {});
-    for (let i = 0; i < 3; i++) await page.click("#nextBtn");
-    await page.fill("#phone", "0500000000"); await page.fill("#email", "a@b.co"); await page.check("#consent");
-    await page.click("#submitBtn");
-    await page.waitForSelector("#done:not([hidden])", { timeout: 5000 }).catch(() => {});
-    ok(await page.isVisible("#done") && await page.isVisible("#photoNote"), "start: email-only fallback shows success + WhatsApp photo note");
-    ok(mails.length === 1 && /לא נשמרה/.test(mails[0]["5. תמונה"]), "start: email says the photo was not stored");
+    ok(await page.isVisible("#sendErr") && await page.isVisible("#copyBtn2") && await page.isVisible("#waBtn2") && await page.isHidden("#done"),
+      `start (${why}): error state with copy + WhatsApp, no success screen`);
+    ok((await page.getAttribute("#waBtn2", "href")).startsWith("https://wa.me/972"), `start (${why}): WhatsApp button has a link`);
+    ok(third.length === 0, `start (${why}): no request to formsubmit.co`);
+    ok(await page.evaluate(() => !!localStorage.getItem("setting-mentor-intake-draft-v1")), `start (${why}): draft kept`);
     await ctx.close();
   }
 }

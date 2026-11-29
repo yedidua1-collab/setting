@@ -394,9 +394,9 @@ footer a{color:var(--ink-2)}
         <div class="privacy" id="privacy">
           <h3>מה נשמר, ואיפה</h3>
           <ul>
-            <li><b>אצל Setting:</b> התשובות, והתמונה אם צירפת, נשמרות במאגר הפניות של Setting. עותק של התשובות נשלח למייל של ידידיה דרך FormSubmit, שירות חיצוני לשליחת טפסים. התמונה לא נשלחת במייל, רק קישור אליה, והקישור מפסיק לעבוד אחרי 30 יום. התמונה עצמה נשארת במאגר עד שהיא נמחקת.</li>
-            <li>אם השמירה במאגר לא מצליחה, התשובות מגיעות רק במייל, והתמונה לא נשמרת. במקרה כזה תופיע בסוף בקשה לשלוח את התמונה בוואטסאפ.</li>
-            <li>רק ידידיה קורא את התשובות, והן משמשות רק לבניית הדף שלך ולהצעה עבורו. הן לא נמכרות ולא מועברות לאף אחד אחר, חוץ מ-FormSubmit שמעביר את המייל.</li>
+            <li><b>אצל Setting:</b> התשובות, והתמונה אם צירפת, נשמרות במאגר הפניות של Setting. הן לא נשלחות בשום שירות מייל חיצוני. ידידיה רואה את התמונה דרך קישור פרטי, והקישור מפסיק לעבוד אחרי 30 יום. התמונה עצמה נשארת במאגר עד שהיא נמחקת.</li>
+            <li>אם השמירה במאגר לא מצליחה, השאלון לא נשלח. במקרה כזה תופיע הודעה, ואפשר לנסות שוב או להעתיק את התשובות ולשלוח בוואטסאפ.</li>
+            <li>רק ידידיה קורא את התשובות, והן משמשות רק לבניית הדף שלך ולהצעה עבורו. הן לא נמכרות ולא מועברות לאף אחד אחר.</li>
             <li><b>בדפדפן שלך:</b> עד השליחה, הטיוטה נשמרת ב-localStorage של הדפדפן במכשיר הזה, ונמחקת אחרי שליחה מוצלחת. אם הגעת מקישור שמסמן מאיפה באת (למשל מפוסט), המקור נשמר ב-sessionStorage עד שסוגרים את הלשונית, ונשלח יחד עם התשובות. בדף הראשי, הבחירה בין לשון זכר לנקבה נשמרת ב-localStorage.</li>
             <li>כדי לעצור שליחות אוטומטיות, השרת שומר לזמן קצר (עד יומיים) קוד שנגזר מכתובת ה-IP שלך ומונה כמה פעמים נשלח ממנה. הכתובת עצמה לא נשמרת.</li>
             <li>הדפים עצמם לא יוצרים עוגיות, ואין בהם פיקסלים של רשתות חברתיות. הגופנים נטענים מ-Google Fonts, ולכן גוגל רואה את כתובת ה-IP שלך כשהדף נטען.</li>
@@ -416,7 +416,7 @@ footer a{color:var(--ink-2)}
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
         <button type="submit" class="btn btn-pen" id="submitBtn" hidden>שליחת השאלון לידידיה</button>
       </div>
-      <div class="send-err" id="sendErr" role="alert" hidden><p>השאלון לא נשלח, כנראה בגלל החיבור. התשובות שמורות כאן. אפשר לנסות שוב, או להעתיק אותן ולשלוח לי בוואטסאפ.</p><button type="button" class="btn btn-ghost" id="copyBtn2" style="margin-top:10px">העתקת כל התשובות</button><p class="copied" id="copied2" aria-live="polite"></p></div>
+      <div class="send-err" id="sendErr" role="alert" hidden><p>השאלון לא נשלח, כנראה בגלל החיבור. התשובות שמורות כאן. אפשר לנסות שוב, או להעתיק אותן ולשלוח לי בוואטסאפ.</p><button type="button" class="btn btn-ghost" id="copyBtn2" style="margin-top:10px">העתקת כל התשובות</button> <a class="btn btn-ghost" id="waBtn2" href="#" target="_blank" rel="noopener" data-track="whatsapp_error" style="margin-top:10px">לוואטסאפ של ידידיה</a><p class="copied" id="copied2" aria-live="polite"></p></div>
       <p class="save-note">הטיוטה נשמרת אוטומטית בדפדפן הזה בלבד, אז אפשר לעצור ולחזור אחר כך.</p>
     </form>
 
@@ -441,7 +441,6 @@ footer a{color:var(--ink-2)}
 <script>
 /* ===== הגדרות ===== */
 const WHATSAPP_NUMBER = "972527732544";
-const LEAD_EMAIL = "yedidua1@gmail.com";        // התשובות נשלחות לכאן (FormSubmit), כמו ב-/start
 const API_URL = "/api/mentor-intake";           // worker/worker.js → handleMentorIntake
 const DRAFT_KEY = "setting-mentor-intake-draft-v1";
 const ANALYTICS_ENDPOINT = null;
@@ -474,7 +473,7 @@ const backBtn = document.getElementById("backBtn"), nextBtn = document.getElemen
 const files = { photo: null };
 let current = 0, started = false;
 
-// [field name, label for email/copy]. Multi = checkbox group (array).
+// [field name, label for copy]. Multi = checkbox group (array).
 const QUESTIONS = [
   ["full_name", "1. שם"], ["headline", "2. שורת תיאור"], ["studies", "3. רקע אקדמי"], ["current", "4. עיסוק היום ודרך לליווי"],
   ["services", "6. במה הליווי עוזר"], ["services_other", "6. שירות נוסף"], ["tracks", "7. מסלולים"], ["candidates", "8. אילו מועמדים"],
@@ -606,7 +605,7 @@ document.querySelectorAll(".drop").forEach(drop => {
   });
 });
 
-/* ---- summary (copy + email) ---- */
+/* ---- summary (copy to clipboard) ---- */
 function source() { try { return JSON.parse(sessionStorage.getItem("setting-utm") || "{}"); } catch { return {}; } }
 function summary(v) {
   const lines = ["שאלון אפיון למלווים – Setting", ""];
@@ -615,8 +614,7 @@ function summary(v) {
   return lines.join("\n");
 }
 
-/* ---- submit: save to the Worker (when wired), and email via FormSubmit like /start.
-   Counts as sent if at least one of the two succeeded. ---- */
+/* ---- submit: sent only when the Worker saved it. Nothing is emailed from the page. ---- */
 form.addEventListener("submit", async e => {
   e.preventDefault();
   if (!validate(steps.length - 1)) return;
@@ -631,16 +629,14 @@ form.addEventListener("submit", async e => {
     const j = await res.json().catch(() => ({}));
     if (res.ok && j.ok && j.id) out = j;
   } catch {}
-  const mail = await sendEmail(out, v);
-  if (out) reportEmail(out, mail);
-  if (out || mail.ok) {
-    track("form_submit", { saved: !!out, emailed: mail.ok, photo: !!files.photo });
+  if (out) {
+    track("form_submit", { photo: !!files.photo });
     try { localStorage.removeItem(DRAFT_KEY); } catch {}
     form.hidden = true;
     document.getElementById("progress").hidden = true;
     document.getElementById("intro").hidden = true;
     document.getElementById("done").hidden = false;
-    document.getElementById("photoNote").hidden = !(files.photo && !(out && out.files && out.files.length));
+    document.getElementById("photoNote").hidden = !(files.photo && !(out.files && out.files.length));
     scrollTo({ top: 0 });
   } else {
     track("form_submit_failed");
@@ -648,23 +644,9 @@ form.addEventListener("submit", async e => {
   }
 });
 
-function sendEmail(out, v) {
-  const body = { _subject: "שאלון אפיון למלווה: " + v.full_name, _template: "table", _captcha: "false", _honey: form.elements.website.value };
-  for (const [k, label] of QUESTIONS) { if (k === "city" && !v.city) continue; body[label] = show_(k, v) || "—"; }
-  const photo = out && (out.files || [])[0];
-  body["5. תמונה"] = photo ? location.origin + "/files/m/" + out.token + "/" + photo.id : (files.photo ? "צורפה בטופס אבל לא נשמרה, לבקש בוואטסאפ" : "—");
-  body["וואטסאפ"] = "https://wa.me/972" + v.phone.replace(/\D/g, "").replace(/^0/, "");
-  const src = source(); if (Object.keys(src).length) body["מקור הגעה"] = Object.entries(src).map(([a, b]) => a + "=" + b).join(" ");
-  return fetch("https://formsubmit.co/ajax/" + LEAD_EMAIL, { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify(body) })
-    .then(r => r.json().then(b => ({ ok: r.ok && String(b.success) === "true", error: r.status + " " + (b.message || "") })))
-    .catch(e => ({ ok: false, error: "fetch: " + e }));
-}
-function reportEmail(out, r) {
-  fetch(API_URL + "/" + out.id + "/email", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...r, token: out.token }), keepalive: true }).catch(() => {});
-}
-
 /* ---- success actions ---- */
 document.getElementById("waBtn").href = "https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent("היי ידידיה, מילאתי עכשיו את שאלון האפיון למלווים ורציתי להוסיף:");
+document.getElementById("waBtn2").href = "https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent("היי ידידיה, ניסיתי לשלוח את שאלון האפיון למלווים והשליחה לא עברה. הנה התשובות:");
 async function copySummary(msgId) {
   const text = window.__summary || summary(values());
   const msg = document.getElementById(msgId);
