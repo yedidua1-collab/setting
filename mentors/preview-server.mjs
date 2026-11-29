@@ -1,23 +1,26 @@
-// Local preview of the /mentors pages, with the same routes the Worker would use.
-// Run: node mentors/preview-server.mjs  →  http://localhost:8788/mentors
-// /api/mentor-intake is answered with a fake "ok" here so the questionnaire flow can be tried end to end;
-// the email step (FormSubmit) is NOT stubbed: in a real browser it would really send. Tests block it.
+// Local preview of the whole site with the REAL worker (worker/worker.js) and an in-memory SQLite stand-in for D1.
+// Run: node build.mjs && node mentors/preview-server.mjs  →  http://localhost:8788/mentors
+// Nothing here talks to Cloudflare. The page itself still sends the email copy to FormSubmit from the browser,
+// so a manual submit in a real browser WOULD send a real email; mentors/test/check.mjs intercepts it.
+// Dev-only endpoint (not part of the worker): GET /__dev/mentor-intakes lists what was stored.
 import http from "node:http";
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const pages = { "/mentors": "mentors/index.html", "/mentors/start": "mentors/start.html", "/mentors/sample": "mentors/sample.html" };
-const types = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" };
+import { makeD1 } from "./test/d1-sqlite.mjs";
+const worker = (await import("../worker/worker.js")).default;
+const env = makeD1();
 const port = Number(process.env.PORT || 8788);
-http.createServer((req, res) => {
-  const p = new URL(req.url, "http://x").pathname.replace(/\/$/, "") || "/";
-  if (p === "/") { res.writeHead(302, { location: "/mentors" }); return res.end(); }
-  if (pages[p]) { res.writeHead(200, { "content-type": "text/html; charset=utf-8" }); return res.end(fs.readFileSync(path.join(root, pages[p]))); }
-  if (p.startsWith("/images/") && fs.existsSync(path.join(root, p))) {
-    res.writeHead(200, { "content-type": types[p.split(".").pop()] || "application/octet-stream" }); return res.end(fs.readFileSync(path.join(root, p)));
-  }
-  if (p === "/api/mentor-intake" && req.method === "POST") { req.resume(); res.writeHead(200, { "content-type": "application/json" }); return res.end(JSON.stringify({ ok: true, id: 1, token: "0".repeat(32), files: [] })); }
-  if (/^\/api\/mentor-intake\/\d+\/email$/.test(p)) { req.resume(); res.writeHead(200, { "content-type": "application/json" }); return res.end('{"ok":true}'); }
-  res.writeHead(404); res.end("Not found");
-}).listen(port, () => console.log(`preview: http://localhost:${port}/mentors`));
+
+http.createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url, `http://localhost:${port}`);
+    if (url.pathname === "/__dev/mentor-intakes") {
+      const rows = env.sqlite.prepare("SELECT i.*, (SELECT count(*) FROM mentor_intake_files f WHERE f.intake_id = i.id) AS photos FROM mentor_intakes i ORDER BY id").all();
+      res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
+      return res.end(JSON.stringify(rows.map(r => ({ ...r, answers: JSON.parse(r.answers), source: r.source && JSON.parse(r.source) })), null, 2));
+    }
+    const chunks = []; for await (const c of req) chunks.push(c);
+    const body = ["GET", "HEAD"].includes(req.method) ? undefined : Buffer.concat(chunks);
+    const r = await worker.fetch(new Request(url, { method: req.method, headers: req.headers, body }), env, {});
+    res.writeHead(r.status, Object.fromEntries(r.headers));
+    res.end(Buffer.from(await r.arrayBuffer()));
+  } catch (e) { res.writeHead(500); res.end(String(e)); }
+}).listen(port, () => console.log(`preview (real worker, in-memory DB): http://localhost:${port}/mentors`));
