@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ניהול שאלונים | Setting</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<style>
+/* Same "paper & ink" palette as /mentors. System fonts only: this page makes no request outside this site. */
+:root{
+  --paper:#F6F1E7;--sheet:#FFFDF8;--line:#E3D9C6;
+  --ink:#1F2A44;--ink-2:#55607A;--ink-3:#8A93A6;
+  --pen:#C4522E;--pen-soft:#F5DCD1;--sage:#3F6455;--sage-soft:#DCE6DF;
+  --font-display:"Frank Ruhl Libre","David Libre","Times New Roman",serif;
+  --font-body:"Assistant","Heebo","Segoe UI",Arial,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:1rem;line-height:1.6}
+h1,h2{font-family:var(--font-display);font-weight:500;line-height:1.25;margin:0}
+:focus-visible{outline:2.5px solid var(--pen);outline-offset:3px;border-radius:8px}
+.wrap{max-width:980px;margin-inline:auto;padding:22px max(16px,env(safe-area-inset-left,0px)) 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
+.logo{font-family:var(--font-display);font-size:1.5rem;direction:ltr}
+.logo span{color:var(--pen)}
+.card{background:var(--sheet);border:1px solid var(--line);border-radius:20px;box-shadow:0 30px 60px -45px rgba(31,42,68,.45);padding:clamp(18px,3vw,32px);display:grid;gap:16px}
+label{font-weight:600}
+input[type=password]{font:inherit;width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;direction:ltr}
+button{font:inherit;font-weight:600;border-radius:999px;padding:9px 18px;border:1px solid var(--ink);background:var(--ink);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink)}
+button.danger{background:var(--pen);border-color:var(--pen)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.muted{color:var(--ink-2);font-size:.92rem}
+.err{color:var(--pen);font-weight:600}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+th,td{text-align:right;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--ink-2);font-weight:600;white-space:nowrap}
+td.ltr{direction:ltr;text-align:right}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--sage-soft)}
+.pill{display:inline-block;padding:1px 10px;border-radius:999px;background:var(--pen-soft);font-size:.85rem}
+dl{margin:0;display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:6px 18px}
+dt{color:var(--ink-2);font-weight:600}
+dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.photo img{max-width:220px;border-radius:14px;border:1px solid var(--line)}
+@media (max-width:560px){dl{grid-template-columns:1fr}dt{margin-top:8px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">Setting<span>.</span></div>
+    <button id="lockBtn" class="ghost" type="button" hidden>נעילה</button>
+  </header>
+
+  <section id="login" class="card">
+    <h1>ניהול שאלוני המלווים</h1>
+    <p class="muted">הקוד נשמר רק בזיכרון של הלשונית הזו. רענון או סגירה של הדף מוחקים אותו.</p>
+    <form id="loginForm" class="row" autocomplete="off">
+      <label for="tok" style="flex-basis:100%">קוד גישה</label>
+      <input id="tok" type="password" autocomplete="off" spellcheck="false" required minlength="24">
+      <button type="submit">כניסה</button>
+    </form>
+    <p id="loginErr" class="err" role="alert" hidden></p>
+  </section>
+
+  <section id="list" class="card" hidden>
+    <div class="row" style="justify-content:space-between">
+      <h1>שאלונים שהתקבלו</h1>
+      <button id="reloadBtn" class="ghost" type="button">רענון</button>
+    </div>
+    <p id="listInfo" class="muted"></p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>התקבל (UTC)</th><th>שם</th><th>טלפון</th><th>מייל</th><th>סטטוס</th><th>תמונה</th><th>תוקף קישור התמונה (UTC)</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="detail" class="card" hidden>
+    <div class="row" style="justify-content:space-between">
+      <h2 id="dTitle"></h2>
+      <div class="row">
+        <button id="backBtn" class="ghost" type="button">חזרה לרשימה</button>
+        <button id="deleteBtn" class="danger" type="button">מחיקה</button>
+      </div>
+    </div>
+    <dl id="dFields"></dl>
+    <div id="dPhoto" class="photo"></div>
+  </section>
+
+  <p id="msg" class="err" role="alert" hidden></p>
+</div>
+<script>
+"use strict";
+// The token lives only in this variable. It is never written to web storage, cookies, the URL or the DOM.
+let token = null;
+let currentId = null;
+const $ = id => document.getElementById(id);
+const LABELS = { full_name: "שם", headline: "שורת תיאור", studies: "רקע אקדמי", current: "עיסוק היום ודרך לליווי", services: "במה הליווי עוזר",
+  services_other: "שירות נוסף", tracks: "מסלולים", candidates: "אילו מועמדים", style: "איך נראה ליווי", format: "פורמט", city: "עיר/אזור",
+  path: "הדרך שלי לתואר", why: "למה התחלתי ללוות", feel: "מה המועמד ירגיש", different: "מה מיוחד", testimonials: "המלצות", kind: "דף או אתר",
+  tone: "טון", address: "לשון פנייה בדף", mood: "צבעים", inspiration: "השראה", addons: "תוספות", contact: "דרכי פנייה", extra: "עוד" };
+
+function el(tag, text, cls) { const e = document.createElement(tag); if (text != null) e.textContent = String(text); if (cls) e.className = cls; return e; }
+function showMsg(t) { $("msg").textContent = t; $("msg").hidden = !t; }
+function view(name) { for (const s of ["login", "list", "detail"]) $(s).hidden = s !== name; $("lockBtn").hidden = name === "login"; }
+
+async function api(path, opts = {}) {
+  const headers = { authorization: "Bearer " + token };
+  if (opts.body) headers["content-type"] = "application/json";
+  const r = await fetch("/api/mentor-admin/" + path, { method: opts.method || "GET", headers, body: opts.body, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" });
+  let j = null; try { j = await r.json(); } catch {}
+  if (r.status === 401) { lock("הקוד לא נכון."); throw new Error("401"); }
+  if (r.status === 429) { lock("יותר מדי ניסיונות. אפשר לנסות שוב בעוד שעה."); throw new Error("429"); }
+  if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || ("HTTP " + r.status));
+  return j;
+}
+
+function lock(reason) {
+  token = null; currentId = null;
+  $("rows").replaceChildren(); $("dFields").replaceChildren(); $("dPhoto").replaceChildren();
+  view("login"); showMsg("");
+  $("loginErr").textContent = reason || ""; $("loginErr").hidden = !reason;
+  $("tok").focus();
+}
+
+async function loadList() {
+  showMsg("");
+  const j = await api("intakes");
+  const rows = $("rows"); rows.replaceChildren();
+  for (const it of j.intakes) {
+    const tr = el("tr"); tr.tabIndex = 0; tr.dataset.id = it.id;
+    tr.append(el("td", it.id), el("td", it.created_at), el("td", it.name), el("td", it.phone, "ltr"), el("td", it.email, "ltr"),
+      el("td", it.status), el("td", it.photo ? "יש" : "אין"), el("td", it.photo ? (it.photo_expires_at || "—") : "—"));
+    const open = () => openOne(it.id).catch(e => showMsg("שגיאה: " + e.message));
+    tr.addEventListener("click", open);
+    tr.addEventListener("keydown", e => { if (e.key === "Enter") open(); });
+    rows.append(tr);
+  }
+  $("listInfo").textContent = j.intakes.length ? `${j.intakes.length} שאלונים` : "עוד לא התקבלו שאלונים.";
+  view("list");
+}
+
+async function openOne(id) {
+  showMsg("");
+  const { intake: it } = await api("intakes/" + id);
+  currentId = it.id;
+  $("dTitle").textContent = `#${it.id} · ${it.name}`;
+  const dl = $("dFields"); dl.replaceChildren();
+  const add = (k, v) => { if (v == null || v === "" || (Array.isArray(v) && !v.length)) return; dl.append(el("dt", k), el("dd", Array.isArray(v) ? v.join(", ") : v)); };
+  add("התקבל (UTC)", it.created_at); add("טלפון", it.phone); add("מייל", it.email); add("סטטוס", it.status); add("הערות", it.notes);
+  for (const [k, v] of Object.entries(it.answers || {})) add(LABELS[k] || k, v);
+  if (it.source) add("מקור", Object.entries(it.source).map(([k, v]) => `${k}=${v}`).join(", "));
+  const ph = $("dPhoto"); ph.replaceChildren();
+  for (const p of it.photos || []) {
+    const img = new Image(); img.alt = "תמונה שהועלתה"; img.referrerPolicy = "no-referrer"; img.src = p.url;
+    ph.append(img, el("p", `הקישור לתמונה תקף עד ${it.photo_expires_at} (UTC).`, "muted"));
+  }
+  view("detail");
+}
+
+$("loginForm").addEventListener("submit", e => {
+  e.preventDefault();
+  token = $("tok").value.trim();
+  $("tok").value = "";
+  $("loginErr").hidden = true;
+  loadList().catch(err => { if (token) showMsg("שגיאה: " + err.message); });
+});
+$("lockBtn").addEventListener("click", () => lock(""));
+$("reloadBtn").addEventListener("click", () => loadList().catch(e => showMsg("שגיאה: " + e.message)));
+$("backBtn").addEventListener("click", () => loadList().catch(e => showMsg("שגיאה: " + e.message)));
+$("deleteBtn").addEventListener("click", async () => {
+  if (currentId == null) return;
+  if (!confirm(`למחוק לצמיתות את שאלון #${currentId} ואת התמונה שלו? אי אפשר לבטל.`)) return;
+  try { await api("intakes/" + currentId, { method: "DELETE" }); currentId = null; await loadList(); showMsg(""); }
+  catch (e) { showMsg("המחיקה לא עברה: " + e.message); }
+});
+</script>
+</body>
+</html>

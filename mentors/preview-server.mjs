@@ -7,6 +7,8 @@ import http from "node:http";
 import { makeD1 } from "./test/d1-sqlite.mjs";
 const worker = (await import("../worker/worker.js")).default;
 const env = makeD1();
+// Optional, for trying /mentors/admin locally: ADMIN_TOKEN=<24+ chars> node mentors/preview-server.mjs (kept in this process only).
+if (process.env.ADMIN_TOKEN) env.ADMIN_TOKEN = process.env.ADMIN_TOKEN;
 const port = Number(process.env.PORT || 8788);
 
 http.createServer(async (req, res) => {

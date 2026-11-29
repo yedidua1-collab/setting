@@ -11,13 +11,16 @@ Hero line (from Yedidya's brief): "את התיאור העצמי של המועמ�
 | `index.html` | `/mentors` | Landing page. Masculine/feminine address toggle for the hero copy. |
 | `start.html` | `/mentors/start` (noindex) | שאלון אפיון: 4 steps, 24 questions, draft autosaved in localStorage, privacy note + consent. |
 | `sample.html` | `/mentors/sample` (noindex) | Fictional sample mentor page (נועה כרמי), labelled "דוגמה להמחשה" at the top and the bottom. |
+| `admin.html` | `/mentors/admin` (noindex, 404 unless `ADMIN_TOKEN` is set) | Owner page: asks for the token, lists submissions, shows one, deletes one. See "Owner admin". |
 | `preview-server.mjs` | | Local preview: the real `worker/worker.js` + an in-memory SQLite stand-in for D1. |
 | `test/worker.test.mjs` | | Worker tests (node:test), including a byte-for-byte comparison of every therapist route against the previous worker. |
 | `test/security.test.mjs` | | Photo route, upload validation, email report and rate-limit tests. |
 | `test/d1-sqlite.mjs` | | The D1 stand-in (node:sqlite), loads `db/schema.sql`. |
 | `test/check.mjs` | | Playwright checks at 390px and 1280px against the preview server. |
+| `test/admin.test.mjs` | | Owner admin tests: auth, rate limit, origin gate, list/get/delete/purge, `scheduled()`. |
+| `test/admin-check.mjs` | | Playwright check of `/mentors/admin`; starts its own local server with a random test token. |
 
-Backend pieces outside this folder: `worker/worker.js` (`routeMentors`, `handleMentorIntake`, `mentorGate`, `readCapped`), `build.mjs` (exports `MENTORS`, `MENTORS_START`, `MENTORS_SAMPLE`), `db/schema.sql` (tables `mentor_intakes` incl. `photo_expires_at`, `mentor_intake_files`, `mentor_rate`). `test/d1-sqlite.mjs` loads `db/schema.sql` as is, so the test DB always has the same columns.
+Backend pieces outside this folder: `worker/worker.js` (`routeMentors`, `handleMentorIntake`, `mentorGate`, `readCapped`, `routeMentorAdmin`, `purgeMentorIntakes`, `scheduled`), `build.mjs` (exports `MENTORS`, `MENTORS_START`, `MENTORS_SAMPLE`, `MENTORS_ADMIN`), `db/schema.sql` (tables `mentor_intakes` incl. `photo_expires_at`, `mentor_intake_files`, `mentor_rate`). `test/d1-sqlite.mjs` loads `db/schema.sql` as is, so the test DB always has the same columns.
 
 ## Run locally
 ```bash
@@ -33,6 +36,11 @@ Then, in another terminal:
 ```bash
 node mentors/test/check.mjs
 ```
+The admin page check needs no server (it starts its own):
+```bash
+node mentors/test/admin-check.mjs
+```
+To try `/mentors/admin` by hand, start the preview server with a test token (24+ characters, kept only in that process): `ADMIN_TOKEN=<test token> node mentors/preview-server.mjs`.
 Open http://localhost:8788/mentors. `GET /__dev/mentor-intakes` (preview server only, not in the worker) shows what was stored.
 The page sends nothing to any email service. The Playwright checks fail if any request goes to formsubmit.co.
 
@@ -48,7 +56,7 @@ The page sends nothing to any email service. The Playwright checks fail if any r
    - only known fields are kept, each clipped (text up to 6000 chars, lists up to 12 items), stored as JSON in `mentor_intakes.answers`; UTM source (`utm_source/medium/campaign`, `ref`) in `source`;
    - at most 1 photo, see "Photos" below. A rejected photo never blocks the text answers.
 2. Nothing is emailed from the page. Sent = the worker saved it (200 with an id). Any failure (network, 4xx, 429, 5xx): the error state with "copy all answers" and a WhatsApp button; the draft stays in the browser. If the text was saved but the photo was rejected, the success screen asks for the photo on WhatsApp.
-3. Yedidya reads submissions from D1 (query below). The photo is at `/files/m/<token>/<id>` (works for 30 days by default, see "Photo link expiry"); `token` and the photo id are in the row.
+3. Yedidya reads submissions on `/mentors/admin` (once `ADMIN_TOKEN` is set, see "Owner admin") or from D1 (query below). The photo is at `/files/m/<token>/<id>` (works for 30 days by default, see "Photo link expiry"); `token` and the photo id are in the row.
 
 Read submissions: `SELECT id, created_at, full_name, phone, email, answers, source, status, email_sent FROM mentor_intakes ORDER BY created_at DESC`.
 
@@ -69,14 +77,44 @@ Read submissions: `SELECT id, created_at, full_name, phone, email, answers, sour
 
 **Rate limiting.** Fixed windows in D1 table `mentor_rate`, one atomic upsert per hit. Keys are `intake:<hash>`, `report:<hash>` and `global:intakes`, where hash = first 32 hex of SHA-256(`RATE_SALT` + `|` + IP). Raw IPs are never stored. Rows older than 2 days are deleted on each intake. Limits can be changed with Worker vars `MENTOR_INTAKE_PER_IP_HOUR`, `MENTOR_REPORT_PER_IP_HOUR`, `MENTOR_INTAKES_PER_DAY`. **Set `RATE_SALT` as a Worker secret before launch**: without it the hash of an IPv4 address can be reversed by trying all addresses.
 
+## Owner admin (`/mentors/admin`, `/api/mentor-admin/*`)
+**Off by default.** Everything here answers a plain 404 unless the Worker secret `ADMIN_TOKEN` is set and is at least 24 characters long. It is set at deploy time only (`npx wrangler secret put ADMIN_TOKEN`, a long random string, e.g. 32+ characters from a password manager); it is never in the repo, `wrangler.jsonc` or the page.
+
+**Auth.** The token is read only from the `Authorization: Bearer <token>` header (scheme case-insensitive). A token in the URL, a cookie or any other header is ignored (→ 401). Both sides are SHA-256 hashed and compared with the constant-time `safeEqual`, so the compare also says nothing about the length. Wrong or missing token → 401 with `www-authenticate: Bearer`.
+
+**Failed attempts.** Each 401 counts in `mentor_rate` under `admin-fail:<hash>` (same salted IP hash as the other limits; raw IPs never stored), fixed 1-hour window. After 10 failures in the hour (Worker var `MENTOR_ADMIN_FAILS_PER_IP_HOUR`) that IP gets 429 for the rest of the hour, **even with the right token**. Successful calls are not counted.
+
+**Headers.** Every admin response (including 401/403/404/429) has `cache-control: no-store`, `x-robots-tag: noindex, nofollow`, `referrer-policy: no-referrer`, `x-content-type-options: nosniff`. The page also has a CSP that allows only this site (`default-src 'none'`, `connect-src 'self'`, `img-src 'self'`, `frame-ancestors 'none'`).
+
+**Same-origin.** `DELETE` must pass the origin check of `mentorGate` (403 for a foreign `Origin`, `Origin: null` or `Sec-Fetch-Site: cross-site`); `POST purge` must pass the full `mentorGate` (also 415 unless `application/json`). These run before the token check.
+
+| Route | What |
+|---|---|
+| `GET /api/mentor-admin/intakes` | List, newest first (up to 1000): `id, created_at, name, phone, email, status, photo` (true/false), `photo_expires_at`. No answers, token or photo data. |
+| `GET /api/mentor-admin/intakes/<id>` | One submission: contact fields, `answers`, `source`, `notes`, and `photos: [{id, mime, url}]`. If it has a photo, this issues a **fresh link**: a new 128-bit token and `photo_expires_at` = now + 60 minutes. Every earlier link for that submission stops working. |
+| `DELETE /api/mentor-admin/intakes/<id>` | Deletes the photo rows and the submission in one `DB.batch` (one transaction). Returns `{deleted: {intakes, photos}}`; 404 if the id does not exist. |
+| `POST /api/mentor-admin/purge` | Body `{"older_than_days": N}`, N an integer from 30 to 3650 (anything else → 400). Deletes submissions created more than N days ago and their photos, in one batch, and returns the counts. Runs only when called. |
+
+**The page.** `/mentors/admin` (Hebrew, RTL, system fonts, no request outside this site). The token is typed into a password field, moved into a JavaScript variable and the field is cleared. It is never written to localStorage, sessionStorage, IndexedDB, cookies, the URL or the DOM, so a reload or closing the tab forgets it; "נעילה" forgets it at once. Delete asks for confirmation (`confirm`). Stored answers are shown with `textContent` only, so HTML typed into the questionnaire is shown as text. Note: anyone with the token can read and delete everything, so keep it in a password manager and replace it (`wrangler secret put ADMIN_TOKEN` again) if it may have leaked.
+
+### Optional automatic purge (off by default)
+`export default` has a `scheduled()` handler that runs the same purge as `POST /api/mentor-admin/purge`, with N = the Worker var `MENTOR_RETENTION_DAYS`. It does nothing unless **both** are true:
+1. a cron trigger is added to `wrangler.jsonc` at deploy time (not added in this branch), for example once a day at 03:17 UTC:
+   ```jsonc
+   "triggers": { "crons": ["17 3 * * *"] }
+   ```
+2. `MENTOR_RETENTION_DAYS` is set to a whole number from 30 to 3650. Unset, empty, non-numeric or out of range: nothing is deleted.
+
+**How long to keep submissions is Yedidya's decision** (see "Decision needed" below); no value is set or suggested by the code. `ADMIN_TOKEN` is not needed for the scheduled purge.
+
 ## Existing risk
 - The therapist routes (`/api/lead`, `/api/intake` and their `/email` reports, `/files/<token>/<id>`) are unchanged by this branch: they have no rate limits, no origin or content-type checks, no streamed body cap, and their photo links never expire.
 
 ## Retention and deletion
-There is no automatic deletion: answers and photos stay in D1 until they are deleted by hand. Photo *links* stop working after 30 days, but the photo itself stays. Rate-limit rows go away after 2 days by themselves.
+There is no automatic deletion unless the optional scheduled purge is turned on (see "Owner admin"): answers and photos stay in D1 until they are deleted on `/mentors/admin`, with `POST /api/mentor-admin/purge`, or by hand. Photo *links* stop working after 30 days, but the photo itself stays. Rate-limit rows go away after 2 days by themselves.
 
 ### Decision needed: how long to keep submissions
-Nothing below runs by itself. Whichever is chosen, someone runs the SQL by hand (D1 console or query API), or a scheduled job is added later as a separate, reviewed change. Photos are deleted first because `mentor_intake_files` references `mentor_intakes`. Also delete any WhatsApp copies for the same period.
+Nothing below runs by itself. Whichever is chosen, someone runs the SQL by hand (D1 console or query API), calls `POST /api/mentor-admin/purge` with that number of days, or sets `MENTOR_RETENTION_DAYS` plus the cron trigger (see "Optional automatic purge"). Photos are deleted first because `mentor_intake_files` references `mentor_intakes`. Also delete any WhatsApp copies for the same period.
 
 **A. 90 days after the submission.** Smallest footprint; enough time to build the page and send a sketch. Tradeoff: if a mentor comes back after 3 months, their answers are gone and they fill the questionnaire again.
 ```sql
@@ -92,7 +130,7 @@ DELETE FROM mentor_intakes WHERE created_at < datetime('now', '-12 months');
 
 **C. Until the mentor asks.** Simplest to operate; matches today's privacy note ("אפשר לבקש לראות או למחוק ... בכל רגע"). Tradeoff: data grows without bound, and it relies on mentors knowing they can ask. Per-person deletion SQL is right below. (The privacy note would need a sentence added for A or B, saying how long answers are kept.)
 
-Delete one mentor's data on request (run in the D1 console or the D1 query API; there is deliberately no deletion endpoint in the worker, since there is no admin login):
+Delete one mentor's data on request: open it on `/mentors/admin` and press "מחיקה", or run this in the D1 console or the D1 query API:
 ```sql
 -- 1. find the submission(s)
 SELECT id, created_at, full_name, email, phone FROM mentor_intakes WHERE email = 'name@example.com' OR phone LIKE '%1234567';
@@ -117,7 +155,7 @@ Other options: **B.** an email provider's API with a key as a Worker secret (wor
 
 ## Deploy (NOT done; needs Yedidya's OK)
 1. Apply the new tables to D1 `setting-leads` (only the three `mentor_*` statements are new; the whole file is idempotent): run `db/schema.sql` through the D1 query API or `npx wrangler d1 execute setting-leads --remote --file db/schema.sql`.
-2. Set the Worker secret `RATE_SALT` (a long random string): `npx wrangler secret put RATE_SALT`. Optionally set the var `MENTOR_PHOTO_TTL_DAYS` (default 30) once confirmed.
+2. Set the Worker secret `RATE_SALT` (a long random string): `npx wrangler secret put RATE_SALT`. Optionally set the var `MENTOR_PHOTO_TTL_DAYS` (default 30) once confirmed. To turn on the owner admin, also `npx wrangler secret put ADMIN_TOKEN` (24+ characters; without it the admin stays 404). Automatic purge only if decided: `MENTOR_RETENTION_DAYS` + the cron trigger above.
 3. Merge `mentors-landing` into `main` and push. Workers Builds runs `node build.mjs` + `npx wrangler deploy`.
    (The worker queries `mentor_*` tables only on mentor routes, but do step 1 first so the first submission doesn't fail.)
 4. Smoke test on the live URL: `/mentors`, `/mentors/start`, `/mentors/sample` load; `/`, `/start`, `/explore` unchanged; one test submission is stored in D1 and its photo link works; then delete that test row with the SQL above.
