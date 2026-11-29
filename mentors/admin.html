@@ -38,7 +38,7 @@ button.danger{background:var(--pen);border-color:var(--pen)}
 table{width:100%;border-collapse:collapse;font-size:.95rem}
 th,td{text-align:right;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--ink-2);font-weight:600;white-space:nowrap}
-td.ltr{direction:ltr;text-align:right}
+td.ltr{direction:ltr;text-align:right;white-space:nowrap}
 tbody tr{cursor:pointer}
 tbody tr:hover{background:var(--sage-soft)}
 .pill{display:inline-block;padding:1px 10px;border-radius:999px;background:var(--pen-soft);font-size:.85rem}
@@ -46,6 +46,9 @@ dl{margin:0;display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap
 dt{color:var(--ink-2);font-weight:600}
 dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .photo img{max-width:220px;border-radius:14px;border:1px solid var(--line)}
+dialog{border:1px solid var(--line);border-radius:20px;background:var(--sheet);color:var(--ink);padding:24px;max-width:min(420px,calc(100vw - 32px));box-shadow:0 30px 60px -30px rgba(31,42,68,.6)}
+dialog::backdrop{background:rgba(31,42,68,.45)}
+dialog p{margin:0 0 18px}
 @media (max-width:560px){dl{grid-template-columns:1fr}dt{margin-top:8px}}
 </style>
 </head>
@@ -93,6 +96,14 @@ dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
     <div id="dPhoto" class="photo"></div>
   </section>
 
+  <dialog id="confirmDlg" aria-labelledby="confirmText">
+    <p id="confirmText"></p>
+    <div class="row">
+      <button id="confirmNo" class="ghost" type="button" autofocus>ביטול</button>
+      <button id="confirmYes" class="danger" type="button">מחיקה לצמיתות</button>
+    </div>
+  </dialog>
+
   <p id="msg" class="err" role="alert" hidden></p>
 </div>
 <script>
@@ -110,10 +121,14 @@ function el(tag, text, cls) { const e = document.createElement(tag); if (text !=
 function showMsg(t) { $("msg").textContent = t; $("msg").hidden = !t; }
 function view(name) { for (const s of ["login", "list", "detail"]) $(s).hidden = s !== name; $("lockBtn").hidden = name === "login"; }
 
+let photoUrl = null; // blob: URL of the photo on screen (revoked when it goes away)
+function clearPhoto() { if (photoUrl) URL.revokeObjectURL(photoUrl); photoUrl = null; $("dPhoto").replaceChildren(); }
+
 async function api(path, opts = {}) {
   const headers = { authorization: "Bearer " + token };
   if (opts.body) headers["content-type"] = "application/json";
   const r = await fetch("/api/mentor-admin/" + path, { method: opts.method || "GET", headers, body: opts.body, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" });
+  if (opts.blob && r.ok) return r.blob();
   let j = null; try { j = await r.json(); } catch {}
   if (r.status === 401) { lock("הקוד לא נכון."); throw new Error("401"); }
   if (r.status === 429) { lock("יותר מדי ניסיונות. אפשר לנסות שוב בעוד שעה."); throw new Error("429"); }
@@ -123,7 +138,7 @@ async function api(path, opts = {}) {
 
 function lock(reason) {
   token = null; currentId = null;
-  $("rows").replaceChildren(); $("dFields").replaceChildren(); $("dPhoto").replaceChildren();
+  $("rows").replaceChildren(); $("dFields").replaceChildren(); clearPhoto();
   view("login"); showMsg("");
   $("loginErr").textContent = reason || ""; $("loginErr").hidden = !reason;
   $("tok").focus();
@@ -149,6 +164,7 @@ async function loadList() {
 async function openOne(id) {
   showMsg("");
   const { intake: it } = await api("intakes/" + id);
+  clearPhoto();
   currentId = it.id;
   $("dTitle").textContent = `#${it.id} · ${it.name}`;
   const dl = $("dFields"); dl.replaceChildren();
@@ -156,10 +172,12 @@ async function openOne(id) {
   add("התקבל (UTC)", it.created_at); add("טלפון", it.phone); add("מייל", it.email); add("סטטוס", it.status); add("הערות", it.notes);
   for (const [k, v] of Object.entries(it.answers || {})) add(LABELS[k] || k, v);
   if (it.source) add("מקור", Object.entries(it.source).map(([k, v]) => `${k}=${v}`).join(", "));
-  const ph = $("dPhoto"); ph.replaceChildren();
-  for (const p of it.photos || []) {
-    const img = new Image(); img.alt = "תמונה שהועלתה"; img.referrerPolicy = "no-referrer"; img.src = p.url;
-    ph.append(img, el("p", `הקישור לתמונה תקף עד ${it.photo_expires_at} (UTC).`, "muted"));
+  if (it.photo) {
+    // Fetched with the Authorization header and shown from a blob: URL, so the token is never in any URL.
+    const blob = await api("intakes/" + it.id + "/photo", { blob: true });
+    photoUrl = URL.createObjectURL(blob);
+    const img = new Image(); img.alt = "תמונה שהועלתה"; img.src = photoUrl;
+    $("dPhoto").append(img, el("p", `הקישור הציבורי לתמונה תקף עד ${it.photo_expires_at || "—"} (UTC).`, "muted"));
   }
   view("detail");
 }
@@ -173,11 +191,24 @@ $("loginForm").addEventListener("submit", e => {
 });
 $("lockBtn").addEventListener("click", () => lock(""));
 $("reloadBtn").addEventListener("click", () => loadList().catch(e => showMsg("שגיאה: " + e.message)));
-$("backBtn").addEventListener("click", () => loadList().catch(e => showMsg("שגיאה: " + e.message)));
+$("backBtn").addEventListener("click", () => clearPhoto() || loadList().catch(e => showMsg("שגיאה: " + e.message)));
+// Confirmation inside the page (a <dialog>): resolves true only on "מחיקה לצמיתות"; Esc or "ביטול" = false.
+function ask(text) {
+  const d = $("confirmDlg");
+  $("confirmText").textContent = text;
+  return new Promise(resolve => {
+    const done = v => { d.removeEventListener("close", onClose); if (d.open) d.close(); resolve(v); };
+    const onClose = () => done(false);
+    d.addEventListener("close", onClose);
+    $("confirmYes").onclick = () => done(true);
+    $("confirmNo").onclick = () => done(false);
+    d.showModal();
+  });
+}
 $("deleteBtn").addEventListener("click", async () => {
   if (currentId == null) return;
-  if (!confirm(`למחוק לצמיתות את שאלון #${currentId} ואת התמונה שלו? אי אפשר לבטל.`)) return;
-  try { await api("intakes/" + currentId, { method: "DELETE" }); currentId = null; await loadList(); showMsg(""); }
+  if (!await ask(`למחוק לצמיתות את שאלון #${currentId} ואת התמונה שלו? אי אפשר לבטל.`)) return;
+  try { await api("intakes/" + currentId, { method: "DELETE" }); currentId = null; clearPhoto(); $("dFields").replaceChildren(); await loadList(); showMsg(""); }
   catch (e) { showMsg("המחיקה לא עברה: " + e.message); }
 });
 </script>

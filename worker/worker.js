@@ -107,13 +107,17 @@ function checkPhoto(f) {
   let bin;
   try { bin = atob(b64); } catch { return null; }
   if (bin.length > MENTOR_MAX_PHOTO) return null;
-  const b = i => bin.charCodeAt(i);
-  let type = null;
-  if (b(0) === 0xFF && b(1) === 0xD8 && b(2) === 0xFF) type = "image/jpeg";
-  else if (bin.startsWith("\x89PNG\r\n\x1a\n")) type = "image/png";
-  else if (bin.startsWith("RIFF") && bin.slice(8, 12) === "WEBP") type = "image/webp";
+  const type = sniffImage(bin);
   if (!type) return null; // SVG, HTML, GIF, PDF... anything that is not one of the three formats is dropped
   return { mime: type, data: b64, name: clip(f.name, 200) };
+}
+// Image type from the first bytes (binary string): image/jpeg, image/png, image/webp, or null.
+function sniffImage(bin) {
+  const b = i => bin.charCodeAt(i);
+  if (b(0) === 0xFF && b(1) === 0xD8 && b(2) === 0xFF) return "image/jpeg";
+  if (bin.startsWith("\x89PNG\r\n\x1a\n")) return "image/png";
+  if (bin.startsWith("RIFF") && bin.slice(8, 12) === "WEBP") return "image/webp";
+  return null;
 }
 
 // Cross-site / content-type gate for the mentor POST endpoints. The pages post same-origin JSON with fetch(), so:
@@ -234,25 +238,23 @@ async function serveMentorPhoto(env, token, id) {
 }
 
 // ---- Owner admin (/mentors/admin + /api/mentor-admin/*) ----
-// Off unless the Worker secret ADMIN_TOKEN is set (wrangler secret put ADMIN_TOKEN) and at least 24 characters long;
+// Off unless the Worker secret ADMIN_TOKEN is set (wrangler secret put ADMIN_TOKEN) and at least 32 characters long
+// (a random value generated at setup, e.g. by a password vault; never typed or chosen by hand);
 // otherwise every admin route, including the page, is a plain 404. The token is only read from "Authorization: Bearer ...".
-const ADMIN_MIN_TOKEN = 24;
-const ADMIN_PHOTO_LINK_MINUTES = 60;   // opening a submission issues a new photo link valid this long (old link stops working)
+const ADMIN_MIN_TOKEN = 32;
 const ADMIN_HEADERS = { "cache-control": "no-store", "x-robots-tag": "noindex, nofollow", "referrer-policy": "no-referrer", "x-content-type-options": "nosniff" };
-const ADMIN_PAGE_CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const ADMIN_PAGE_CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 const adminEnabled = env => typeof env.ADMIN_TOKEN === "string" && env.ADMIN_TOKEN.length >= ADMIN_MIN_TOKEN;
 const adminHeaders = res => { for (const [k, v] of Object.entries(ADMIN_HEADERS)) res.headers.set(k, v); return res; };
-// Failed attempts per IP hash per hour (Worker var MENTOR_ADMIN_FAILS_PER_IP_HOUR, default 10). Once over it, even the right token gets 429 until the hour ends.
+// Failed attempts per IP hash per hour (Worker var MENTOR_ADMIN_FAILS_PER_IP_HOUR, default 10). Past it, wrong tokens get 429 instead of 401.
+// The token is checked first, so the right token always passes: other people's wrong guesses from the same IP (shared NAT) can't lock the owner out.
 const adminFailKey = (request, env) => ipKey(request, env, "admin-fail");
 
 async function adminAuth(request, env) {
-  const key = await adminFailKey(request, env), now = Math.floor(Date.now() / 1000);
-  const row = await env.DB.prepare("SELECT count FROM mentor_rate WHERE key = ? AND window_start = ?").bind(key, now - (now % 3600)).first();
-  if (row && row.count >= limit(env, "MENTOR_ADMIN_FAILS_PER_IP_HOUR")) return tooMany();
   const m = (request.headers.get("authorization") || "").match(/^Bearer ([\x21-\x7e]{1,512})$/i);
   // Hash both sides first so the constant-time compare always sees two 64-char strings (no length leak).
   if (m && safeEqual(await sha256hex(m[1]), await sha256hex(env.ADMIN_TOKEN))) return null;
-  await hit(env, key, 3600);
+  if (await hit(env, await adminFailKey(request, env), 3600) > limit(env, "MENTOR_ADMIN_FAILS_PER_IP_HOUR")) return tooMany();
   const res = json({ ok: false, error: "unauthorized" }, 401);
   res.headers.set("www-authenticate", "Bearer");
   return res;
@@ -280,7 +282,7 @@ async function routeMentorAdmin(path, request, env) {
 
 async function adminDispatch(path, request, env) {
   const m = request.method;
-  const one = path.match(/^\/api\/mentor-admin\/intakes\/([1-9]\d{0,14})$/);
+  const one = path.match(/^\/api\/mentor-admin\/intakes\/([1-9]\d{0,14})(\/photo)?$/);
   const known = path === "/api/mentor-admin/intakes" || path === "/api/mentor-admin/purge" || one;
   if (!known) return json({ ok: false, error: "not_found" }, 404);
   if (m === "DELETE" || m === "POST") { const g = m === "POST" ? mentorGate(request) : originGate(request); if (g) return g; }
@@ -302,24 +304,26 @@ async function adminDispatch(path, request, env) {
     return json({ ok: true, older_than_days: d.older_than_days, deleted: await purgeMentorIntakes(env, d.older_than_days) });
   }
   const id = Number(one[1]);
+  if (one[2]) {
+    // Owner-only photo: same Bearer token, bytes straight from D1. Read-only; the public link and its expiry are not touched.
+    if (m !== "GET") return json({ ok: false, error: "method" }, 405);
+    const f = await env.DB.prepare("SELECT data FROM mentor_intake_files WHERE intake_id = ? ORDER BY id LIMIT 1").bind(id).first();
+    let bin = null;
+    try { bin = f ? atob(f.data) : null; } catch {}
+    const type = bin && sniffImage(bin);
+    if (!type) return json({ ok: false, error: "not_found" }, 404);
+    return new Response(Uint8Array.from(bin, c => c.charCodeAt(0)), { headers: { ...PHOTO_HEADERS, "content-type": type } });
+  }
   if (m === "GET") {
+    // Read-only: nothing in the row changes (no token rotation, photo_expires_at untouched).
     const r = await env.DB.prepare("SELECT id, created_at, full_name, phone, email, answers, source, status, notes, photo_expires_at FROM mentor_intakes WHERE id = ?").bind(id).first();
     if (!r) return json({ ok: false, error: "not_found" }, 404);
-    const { results: files } = await env.DB.prepare("SELECT id, mime FROM mentor_intake_files WHERE intake_id = ? ORDER BY id").bind(id).all();
-    let photos = [], expires = r.photo_expires_at;
-    if (files.length) {
-      // A fresh token-based link: new token, short expiry. Any earlier link for this intake stops working.
-      const token = newToken();
-      const u = await env.DB.prepare("UPDATE mentor_intakes SET token = ?, photo_expires_at = datetime('now', ?) WHERE id = ? RETURNING photo_expires_at")
-        .bind(token, `+${ADMIN_PHOTO_LINK_MINUTES} minutes`, id).first();
-      expires = u.photo_expires_at;
-      photos = files.map(f => ({ id: f.id, mime: f.mime, url: `/files/m/${token}/${f.id}` }));
-    }
+    const { results: files } = await env.DB.prepare("SELECT id, mime FROM mentor_intake_files WHERE intake_id = ? ORDER BY id LIMIT 1").bind(id).all();
     let answers = {}, source = null;
     try { answers = JSON.parse(r.answers); } catch {}
     try { source = r.source ? JSON.parse(r.source) : null; } catch {}
     return json({ ok: true, intake: { id: r.id, created_at: r.created_at, name: r.full_name, phone: r.phone, email: r.email, status: r.status,
-      notes: r.notes, answers, source, photo_expires_at: expires, photos } });
+      notes: r.notes, answers, source, photo_expires_at: r.photo_expires_at, photo: files.length > 0 } });
   }
   if (m === "DELETE") {
     const [files, intake] = await env.DB.batch([

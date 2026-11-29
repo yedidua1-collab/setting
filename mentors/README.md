@@ -40,7 +40,7 @@ The admin page check needs no server (it starts its own):
 ```bash
 node mentors/test/admin-check.mjs
 ```
-To try `/mentors/admin` by hand, start the preview server with a test token (24+ characters, kept only in that process): `ADMIN_TOKEN=<test token> node mentors/preview-server.mjs`.
+To try `/mentors/admin` by hand, start the preview server with a test token (32+ characters, kept only in that process): `ADMIN_TOKEN=<test token> node mentors/preview-server.mjs`.
 Open http://localhost:8788/mentors. `GET /__dev/mentor-intakes` (preview server only, not in the worker) shows what was stored.
 The page sends nothing to any email service. The Playwright checks fail if any request goes to formsubmit.co.
 
@@ -78,24 +78,27 @@ Read submissions: `SELECT id, created_at, full_name, phone, email, answers, sour
 **Rate limiting.** Fixed windows in D1 table `mentor_rate`, one atomic upsert per hit. Keys are `intake:<hash>`, `report:<hash>` and `global:intakes`, where hash = first 32 hex of SHA-256(`RATE_SALT` + `|` + IP). Raw IPs are never stored. Rows older than 2 days are deleted on each intake. Limits can be changed with Worker vars `MENTOR_INTAKE_PER_IP_HOUR`, `MENTOR_REPORT_PER_IP_HOUR`, `MENTOR_INTAKES_PER_DAY`. **Set `RATE_SALT` as a Worker secret before launch**: without it the hash of an IPv4 address can be reversed by trying all addresses.
 
 ## Owner admin (`/mentors/admin`, `/api/mentor-admin/*`)
-**Off by default.** Everything here answers a plain 404 unless the Worker secret `ADMIN_TOKEN` is set and is at least 24 characters long. It is set at deploy time only (`npx wrangler secret put ADMIN_TOKEN`, a long random string, e.g. 32+ characters from a password manager); it is never in the repo, `wrangler.jsonc` or the page.
+**Off by default.** Everything here answers a plain 404 unless the Worker secret `ADMIN_TOKEN` is set and is at least 32 characters long (31 or fewer → 404).
+
+**The token must be a random value of 32+ characters generated at setup**: use the password generator of a password vault (all character types, 32 or more characters) and paste it into `npx wrangler secret put ADMIN_TOKEN`. Never type or choose it by hand (no words, names, dates or reused passwords). A random 32-character value is far too large to guess, with or without the lockout below. It is never in the repo, `wrangler.jsonc` or the page; keep it only in the vault.
 
 **Auth.** The token is read only from the `Authorization: Bearer <token>` header (scheme case-insensitive). A token in the URL, a cookie or any other header is ignored (→ 401). Both sides are SHA-256 hashed and compared with the constant-time `safeEqual`, so the compare also says nothing about the length. Wrong or missing token → 401 with `www-authenticate: Bearer`.
 
-**Failed attempts.** Each 401 counts in `mentor_rate` under `admin-fail:<hash>` (same salted IP hash as the other limits; raw IPs never stored), fixed 1-hour window. After 10 failures in the hour (Worker var `MENTOR_ADMIN_FAILS_PER_IP_HOUR`) that IP gets 429 for the rest of the hour, **even with the right token**. Successful calls are not counted.
+**Failed attempts.** The token is checked first: **a correct token always passes**, so other people's wrong guesses from the same IP (shared NAT, office, mobile carrier) can never lock the owner out. Each wrong or missing token counts in `mentor_rate` under `admin-fail:<hash>` (same salted IP hash as the other limits; raw IPs never stored), fixed 1-hour window. The first 10 in the hour (Worker var `MENTOR_ADMIN_FAILS_PER_IP_HOUR`) get 401; after that, wrong tokens from that IP get 429 until the hour ends. Successful calls are not counted.
 
-**Headers.** Every admin response (including 401/403/404/429) has `cache-control: no-store`, `x-robots-tag: noindex, nofollow`, `referrer-policy: no-referrer`, `x-content-type-options: nosniff`. The page also has a CSP that allows only this site (`default-src 'none'`, `connect-src 'self'`, `img-src 'self'`, `frame-ancestors 'none'`).
+**Headers.** Every admin response (including 401/403/404/429) has `cache-control: no-store`, `x-robots-tag: noindex, nofollow`, `referrer-policy: no-referrer`, `x-content-type-options: nosniff`. The page also has a CSP that allows only this site (`default-src 'none'`, `connect-src 'self'`, `img-src blob:` for the photo, `frame-ancestors 'none'`).
 
 **Same-origin.** `DELETE` must pass the origin check of `mentorGate` (403 for a foreign `Origin`, `Origin: null` or `Sec-Fetch-Site: cross-site`); `POST purge` must pass the full `mentorGate` (also 415 unless `application/json`). These run before the token check.
 
 | Route | What |
 |---|---|
 | `GET /api/mentor-admin/intakes` | List, newest first (up to 1000): `id, created_at, name, phone, email, status, photo` (true/false), `photo_expires_at`. No answers, token or photo data. |
-| `GET /api/mentor-admin/intakes/<id>` | One submission: contact fields, `answers`, `source`, `notes`, and `photos: [{id, mime, url}]`. If it has a photo, this issues a **fresh link**: a new 128-bit token and `photo_expires_at` = now + 60 minutes. Every earlier link for that submission stops working. |
+| `GET /api/mentor-admin/intakes/<id>` | One submission: contact fields, `answers`, `source`, `notes`, `photo` (true/false) and the real `photo_expires_at`. **Read-only**: nothing in the row changes (the public photo token and `photo_expires_at` are never touched). |
+| `GET /api/mentor-admin/intakes/<id>/photo` | The submission's photo bytes, owner only (same Bearer token, same lockout). `content-type` is detected from the stored bytes (jpeg/png/webp; anything else → 404), with `x-content-type-options: nosniff`, `cache-control: no-store`, `content-security-policy: default-src 'none'; sandbox`, `referrer-policy: no-referrer`. Works whether or not the public link has expired, and does not change it. |
 | `DELETE /api/mentor-admin/intakes/<id>` | Deletes the photo rows and the submission in one `DB.batch` (one transaction). Returns `{deleted: {intakes, photos}}`; 404 if the id does not exist. |
 | `POST /api/mentor-admin/purge` | Body `{"older_than_days": N}`, N an integer from 30 to 3650 (anything else → 400). Deletes submissions created more than N days ago and their photos, in one batch, and returns the counts. Runs only when called. |
 
-**The page.** `/mentors/admin` (Hebrew, RTL, system fonts, no request outside this site). The token is typed into a password field, moved into a JavaScript variable and the field is cleared. It is never written to localStorage, sessionStorage, IndexedDB, cookies, the URL or the DOM, so a reload or closing the tab forgets it; "נעילה" forgets it at once. Delete asks for confirmation (`confirm`). Stored answers are shown with `textContent` only, so HTML typed into the questionnaire is shown as text. Note: anyone with the token can read and delete everything, so keep it in a password manager and replace it (`wrangler secret put ADMIN_TOKEN` again) if it may have leaked.
+**The page.** `/mentors/admin` (Hebrew, RTL, system fonts, no request outside this site). The token is typed into a password field, moved into a JavaScript variable and the field is cleared. It is never written to localStorage, sessionStorage, IndexedDB, cookies, the URL or the DOM, so a reload or closing the tab forgets it; "נעילה" forgets it at once. The photo is fetched from the owner photo route with the `Authorization` header and shown from a `blob:` URL, so the token is never in any URL (and the public `/files/m/` link is not used). Delete asks for confirmation in an in-page dialog ("ביטול" / "מחיקה לצמיתות"; Esc cancels). Stored answers are shown with `textContent` only, so HTML typed into the questionnaire is shown as text. Note: anyone with the token can read and delete everything, so keep it in a password manager and replace it (`wrangler secret put ADMIN_TOKEN` again) if it may have leaked.
 
 ### Optional automatic purge (off by default)
 `export default` has a `scheduled()` handler that runs the same purge as `POST /api/mentor-admin/purge`, with N = the Worker var `MENTOR_RETENTION_DAYS`. It does nothing unless **both** are true:
@@ -155,7 +158,7 @@ Other options: **B.** an email provider's API with a key as a Worker secret (wor
 
 ## Deploy (NOT done; needs Yedidya's OK)
 1. Apply the new tables to D1 `setting-leads` (only the three `mentor_*` statements are new; the whole file is idempotent): run `db/schema.sql` through the D1 query API or `npx wrangler d1 execute setting-leads --remote --file db/schema.sql`.
-2. Set the Worker secret `RATE_SALT` (a long random string): `npx wrangler secret put RATE_SALT`. Optionally set the var `MENTOR_PHOTO_TTL_DAYS` (default 30) once confirmed. To turn on the owner admin, also `npx wrangler secret put ADMIN_TOKEN` (24+ characters; without it the admin stays 404). Automatic purge only if decided: `MENTOR_RETENTION_DAYS` + the cron trigger above.
+2. Set the Worker secret `RATE_SALT` (a long random string): `npx wrangler secret put RATE_SALT`. Optionally set the var `MENTOR_PHOTO_TTL_DAYS` (default 30) once confirmed. To turn on the owner admin, also `npx wrangler secret put ADMIN_TOKEN` (a random 32+ character value from a password vault's generator, never typed by hand; without it, or if shorter, the admin stays 404). Automatic purge only if decided: `MENTOR_RETENTION_DAYS` + the cron trigger above.
 3. Merge `mentors-landing` into `main` and push. Workers Builds runs `node build.mjs` + `npx wrangler deploy`.
    (The worker queries `mentor_*` tables only on mentor routes, but do step 1 first so the first submission doesn't fail.)
 4. Smoke test on the live URL: `/mentors`, `/mentors/start`, `/mentors/sample` load; `/`, `/start`, `/explore` unchanged; one test submission is stored in D1 and its photo link works; then delete that test row with the SQL above.

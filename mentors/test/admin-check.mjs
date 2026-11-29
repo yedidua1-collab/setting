@@ -40,9 +40,8 @@ const page = await ctx.newPage();
 const errors = [], outside = [], dialogs = [];
 page.on("pageerror", e => errors.push(e.message));
 page.on("console", m => { if (m.type() === "error" && !/401|429/.test(m.text())) errors.push(m.text()); });
-page.on("request", r => { if (!r.url().startsWith(BASE) && !r.url().startsWith("data:")) outside.push(r.url()); });
-let confirmAnswer = false;
-page.on("dialog", d => { dialogs.push(d.type() + ":" + d.message()); d.type() === "confirm" && confirmAnswer ? d.accept() : d.dismiss(); });
+page.on("request", r => { if (!r.url().startsWith(BASE) && !/^(data|blob):/.test(r.url())) outside.push(r.url()); });
+page.on("dialog", d => { dialogs.push(d.type() + ":" + d.message()); d.dismiss(); }); // native dialogs are not used; any one is recorded
 
 const storage = () => page.evaluate(async () => ({ ls: localStorage.length, ss: sessionStorage.length, cookie: document.cookie,
   idb: indexedDB.databases ? (await indexedDB.databases()).length : 0, url: location.href, html: document.documentElement.outerHTML }));
@@ -53,6 +52,8 @@ const noToken = async label => {
   ok(!s.url.includes(TOKEN) && !s.html.includes(TOKEN), `${label}: token not in the URL or the page`);
 };
 
+page.setDefaultTimeout(5000);
+try { // a step that times out or throws counts as one failure; the summary line is always printed
 // 1. page served, headers
 const resp = await page.goto(BASE + "/mentors/admin", { waitUntil: "networkidle" });
 ok(resp.status() === 200, "page loads (200)");
@@ -88,25 +89,41 @@ await page.click("#backBtn");
 await page.waitForSelector("#list:not([hidden])");
 
 // 5. detail with photo
+const rowBefore = JSON.stringify(env.sqlite.prepare("SELECT * FROM mentor_intakes WHERE id = ?").get(a.id));
+const seenBefore = seen.length;
 await page.click(`#rows tr[data-id="${a.id}"]`);
 await page.waitForSelector("#dPhoto img");
 await page.waitForFunction(() => document.querySelector("#dPhoto img").complete);
-ok(await page.evaluate(() => document.querySelector("#dPhoto img").naturalWidth > 0), "detail: photo loads through a fresh /files/m/ link");
+ok(await page.evaluate(() => document.querySelector("#dPhoto img").naturalWidth > 0), "detail: photo shows");
+ok(await page.evaluate(() => document.querySelector("#dPhoto img").src.startsWith("blob:")), "detail: photo comes from a blob: URL");
+const photoReq = seen.slice(seenBefore).filter(x => x.url === `/api/mentor-admin/intakes/${a.id}/photo`);
+ok(photoReq.length === 1 && photoReq[0].auth === "Bearer " + TOKEN, "detail: photo fetched from the owner route with the Bearer header");
+ok(!seen.some(x => x.url.startsWith("/files/m/") || x.url.includes(TOKEN)), "no /files/m/ request and no token in any URL");
+ok(JSON.stringify(env.sqlite.prepare("SELECT * FROM mentor_intakes WHERE id = ?").get(a.id)) === rowBefore, "opening a submission changes nothing in the row");
 ok((await page.textContent("#dFields")).includes("מלווה לתואר שני"), "detail: answers shown");
 await noToken("detail");
 
-// 6. delete: cancel, then confirm
-confirmAnswer = false;
+// 6. delete: in-page confirm dialog; cancel, Esc, then confirm
 await page.click("#deleteBtn");
-await page.waitForTimeout(300);
-ok(dialogs.some(d => d.startsWith("confirm:")) && await page.isVisible("#detail"), "delete asks to confirm; cancel keeps it");
-ok(env.sqlite.prepare("SELECT count(*) n FROM mentor_intakes WHERE id = ?").get(a.id).n === 1, "cancel: nothing deleted");
-confirmAnswer = true;
+await page.waitForSelector("#confirmDlg[open]");
+ok((await page.textContent("#confirmText")).includes(`#${a.id}`), "delete opens a confirm dialog naming the submission");
+await page.click("#confirmNo");
+await page.waitForTimeout(200);
+ok(await page.isHidden("#confirmDlg") && await page.isVisible("#detail"), "cancel closes it and keeps the submission open");
 await page.click("#deleteBtn");
+await page.waitForSelector("#confirmDlg[open]");
+await page.keyboard.press("Escape");
+await page.waitForTimeout(200);
+ok(env.sqlite.prepare("SELECT count(*) n FROM mentor_intakes WHERE id = ?").get(a.id).n === 1 && !seen.some(x => x.method === "DELETE"), "cancel / Esc: nothing deleted, no DELETE sent");
+await page.click("#deleteBtn");
+await page.waitForSelector("#confirmDlg[open]");
+await page.click("#confirmYes");
 await page.waitForSelector("#list:not([hidden])");
 await page.waitForFunction(n => document.querySelectorAll("#rows tr").length === n, 1);
 ok(env.sqlite.prepare("SELECT count(*) n FROM mentor_intakes WHERE id = ?").get(a.id).n === 0
   && env.sqlite.prepare("SELECT count(*) n FROM mentor_intake_files WHERE intake_id = ?").get(a.id).n === 0, "confirm: intake and photo rows deleted");
+ok(await page.evaluate(() => !document.querySelector("#dPhoto img")), "photo removed from the page after delete");
+ok(dialogs.length === 0, "no native alert/confirm used");
 const del = seen.find(s => s.method === "DELETE");
 ok(del && del.auth === "Bearer " + TOKEN, "DELETE sent with the Bearer header");
 
@@ -130,6 +147,7 @@ delete env.ADMIN_TOKEN;
 const off = await page.goto(BASE + "/mentors/admin");
 ok(off.status() === 404, "ADMIN_TOKEN unset: /mentors/admin is 404");
 
+} catch (e) { ok(false, "check stopped early: " + String(e.message).split("\n")[0]); }
 await browser.close();
 server.close();
 console.log(`\n${passed} passed, ${failed} failed`);
