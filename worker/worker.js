@@ -60,10 +60,66 @@ async function handleIntake(request, env) {
 const MENTOR_TEXT = { headline: 300, studies: 4000, current: 4000, services_other: 300, candidates: 4000, style: 6000, city: 200,
   path: 6000, why: 6000, feel: 500, different: 4000, testimonials: 60, kind: 60, tone: 60, address: 60, mood: 60, inspiration: 1000, extra: 4000 };
 const MENTOR_LISTS = ["services", "tracks", "format", "addons", "contact"];
-const MENTOR_MAX_BODY = 2_500_000; // one resized photo (< 1.5MB base64) + text
+const MENTOR_MAX_BODY = 2_500_000;      // request body: one resized photo + text
+const MENTOR_MAX_PHOTO = 1_100_000;     // decoded photo bytes (the browser resizes to <= 1600px, ~0.85 JPEG)
+// Rate limits (fixed windows, counted in D1 table mentor_rate). Overridable with Worker vars of the same name.
+const MENTOR_LIMITS = { MENTOR_INTAKE_PER_IP_HOUR: 5, MENTOR_REPORT_PER_IP_HOUR: 30, MENTOR_INTAKES_PER_DAY: 100 };
+const limit = (env, k) => { const n = Number(env[k]); return Number.isFinite(n) && n > 0 ? n : MENTOR_LIMITS[k]; };
+
+const newToken = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join(""); // 128 bits
+const isToken = t => typeof t === "string" && /^[0-9a-f]{32}$/.test(t);
+// Constant-time comparison for equal-length strings (both sides are 32 hex chars here).
+function safeEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let r = 0;
+  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return r === 0;
+}
+async function sha256hex(s) {
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+// Rate-limit bucket for this client. The raw IP is never stored: only a SHA-256 of (RATE_SALT + IP), cut to 32 hex chars.
+async function ipKey(request, env, scope) {
+  const ip = request.headers.get("cf-connecting-ip") || "unknown";
+  return `${scope}:${(await sha256hex((env.RATE_SALT || "") + "|" + ip)).slice(0, 32)}`;
+}
+// Fixed-window counter. One atomic upsert; returns the count after this hit.
+async function hit(env, key, windowSec, now = Math.floor(Date.now() / 1000)) {
+  const start = now - (now % windowSec);
+  const row = await env.DB.prepare(
+    `INSERT INTO mentor_rate (key, window_start, count) VALUES (?, ?, 1)
+     ON CONFLICT(key) DO UPDATE SET
+       count = CASE WHEN mentor_rate.window_start = excluded.window_start THEN mentor_rate.count + 1 ELSE 1 END,
+       window_start = excluded.window_start
+     RETURNING count`).bind(key, start).first();
+  return row.count;
+}
+const pruneRate = env => env.DB.prepare("DELETE FROM mentor_rate WHERE window_start < ?").bind(Math.floor(Date.now() / 1000) - 2 * 86400).run();
+const tooMany = () => json({ ok: false, error: "rate_limited" }, 429);
+
+// Photo validation: strict base64, decoded size limit, type from magic bytes (never from the client).
+function checkPhoto(f) {
+  if (!f || typeof f !== "object" || !/^image\/(jpeg|png|webp)$/.test(f.mime)) return null;
+  const b64 = f.data;
+  if (typeof b64 !== "string" || b64.length === 0 || b64.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(b64)) return null;
+  if (b64.length / 4 * 3 > MENTOR_MAX_PHOTO + 2) return null;
+  let bin;
+  try { bin = atob(b64); } catch { return null; }
+  if (bin.length > MENTOR_MAX_PHOTO) return null;
+  const b = i => bin.charCodeAt(i);
+  let type = null;
+  if (b(0) === 0xFF && b(1) === 0xD8 && b(2) === 0xFF) type = "image/jpeg";
+  else if (bin.startsWith("\x89PNG\r\n\x1a\n")) type = "image/png";
+  else if (bin.startsWith("RIFF") && bin.slice(8, 12) === "WEBP") type = "image/webp";
+  if (!type) return null; // SVG, HTML, GIF, PDF... anything that is not one of the three formats is dropped
+  return { mime: type, data: b64, name: clip(f.name, 200) };
+}
 
 async function handleMentorIntake(request, env) {
   if (Number(request.headers.get("content-length") || 0) > MENTOR_MAX_BODY) return json({ ok: false, error: "too_large" }, 413);
+  if (await hit(env, await ipKey(request, env, "intake"), 3600) > limit(env, "MENTOR_INTAKE_PER_IP_HOUR")) return tooMany();
+  await pruneRate(env);
   const raw = await request.text();
   if (raw.length > MENTOR_MAX_BODY) return json({ ok: false, error: "too_large" }, 413);
   let d;
@@ -73,25 +129,53 @@ async function handleMentorIntake(request, env) {
   const full_name = clip(d.full_name, 200), phone = clip(d.phone, 40), email = clip(d.email, 200);
   if (full_name.length < 2 || phone.replace(/\D/g, "").length < 9 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || d.consent !== true)
     return json({ ok: false, error: "invalid" }, 400);
+  // Global daily cap on stored submissions (only valid ones count).
+  if (await hit(env, "global:intakes", 86400) > limit(env, "MENTOR_INTAKES_PER_DAY")) return tooMany();
   const answers = {};
   for (const [k, n] of Object.entries(MENTOR_TEXT)) { const v = clip(d[k], n); if (v) answers[k] = v; }
   for (const k of MENTOR_LISTS) if (Array.isArray(d[k])) { const v = d[k].map(x => clip(x, 120)).filter(Boolean).slice(0, 12); if (v.length) answers[k] = v; }
   const source = {};
   if (d.source && typeof d.source === "object") for (const k of ["utm_source", "utm_medium", "utm_campaign", "ref"]) { const v = clip(d.source[k], 80); if (v) source[k] = v; }
-  const token = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join("");
+  const token = newToken();
   const row = await env.DB.prepare(
     "INSERT INTO mentor_intakes (token, answers, full_name, phone, email, source) VALUES (?, ?, ?, ?, ?, ?) RETURNING id"
   ).bind(token, JSON.stringify(answers), full_name, phone, email, Object.keys(source).length ? JSON.stringify(source) : null).first();
   const saved = [];
-  for (const f of (Array.isArray(d.files) ? d.files : []).slice(0, 1)) {
-    const mime = f && /^image\/(jpeg|png|webp)$/.test(f.mime) ? f.mime : null;
-    const data = f && typeof f.data === "string" && /^[A-Za-z0-9+/=]+$/.test(f.data) && f.data.length < 1_500_000 ? f.data : null;
-    if (!mime || !data) continue;
+  const photo = checkPhoto((Array.isArray(d.files) ? d.files : [])[0]); // at most one photo; anything after the first is ignored
+  if (photo) {
     const r = await env.DB.prepare("INSERT INTO mentor_intake_files (intake_id, mime, name, data) VALUES (?, ?, ?, ?) RETURNING id")
-      .bind(row.id, mime, clip(f.name, 200), data).first();
+      .bind(row.id, photo.mime, photo.name, photo.data).first();
     saved.push({ id: r.id, kind: "photo" });
   }
   return json({ ok: true, id: row.id, token, files: saved });
+}
+
+// The browser reports whether its FormSubmit email went out. Needs the intake's secret token; first report wins.
+// Always answers {ok:true} so the response says nothing about whether the id or token exists.
+async function handleMentorEmailReport(request, env, id) {
+  if (await hit(env, await ipKey(request, env, "report"), 3600) > limit(env, "MENTOR_REPORT_PER_IP_HOUR")) return tooMany();
+  try {
+    const r = await request.json();
+    if (!isToken(r.token)) return json({ ok: true });
+    const row = await env.DB.prepare("SELECT token FROM mentor_intakes WHERE id = ? AND email_sent = 0 AND email_error IS NULL").bind(id).first();
+    if (!row || !safeEqual(row.token, r.token)) return json({ ok: true });
+    await env.DB.prepare("UPDATE mentor_intakes SET email_sent = ?, email_error = ? WHERE id = ? AND email_sent = 0 AND email_error IS NULL")
+      .bind(r.ok === true ? 1 : 0, r.ok === true ? null : clip(r.error || "unknown", 300), id).run();
+  } catch {}
+  return json({ ok: true });
+}
+
+const PHOTO_HEADERS = { "cache-control": "private, no-store", "x-content-type-options": "nosniff", "x-robots-tag": "noindex",
+  "content-security-policy": "default-src 'none'; sandbox", "referrer-policy": "no-referrer", "content-disposition": "inline" };
+
+async function serveMentorPhoto(env, token, id) {
+  const notFound = () => new Response("Not found", { status: 404, headers: { "cache-control": "no-store", "x-robots-tag": "noindex" } });
+  if (!isToken(token) || !Number.isSafeInteger(id) || id < 1) return notFound();
+  const f = await env.DB.prepare("SELECT f.mime, f.data, i.token FROM mentor_intake_files f JOIN mentor_intakes i ON i.id = f.intake_id WHERE f.id = ?")
+    .bind(id).first();
+  if (!f || !safeEqual(f.token, token) || !/^image\/(jpeg|png|webp)$/.test(f.mime)) return notFound();
+  const bytes = Uint8Array.from(atob(f.data), c => c.charCodeAt(0));
+  return new Response(bytes, { headers: { "content-type": f.mime, ...PHOTO_HEADERS } });
 }
 
 async function routeMentors(path, request, env) {
@@ -102,23 +186,13 @@ async function routeMentors(path, request, env) {
     if (request.method !== "POST") return json({ ok: false, error: "method" }, 405);
     try { return await handleMentorIntake(request, env); } catch { return json({ ok: false, error: "server" }, 500); }
   }
-  const me = path.match(/^\/api\/mentor-intake\/(\d+)\/email$/);
-  if (me && request.method === "POST") {
-    try {
-      const r = await request.json();
-      await env.DB.prepare("UPDATE mentor_intakes SET email_sent = ?, email_error = ? WHERE id = ? AND token = ? AND email_sent = 0 AND email_error IS NULL")
-        .bind(r.ok ? 1 : 0, r.ok ? null : clip(r.error || "unknown", 300), Number(me[1]), clip(r.token, 64)).run();
-    } catch {}
-    return json({ ok: true });
-  }
-  const mf = path.match(/^\/files\/m\/([0-9a-f]{32})\/(\d+)$/);
-  if (mf) {
-    const f = await env.DB.prepare("SELECT f.mime, f.data FROM mentor_intake_files f JOIN mentor_intakes i ON i.id = f.intake_id WHERE i.token = ? AND f.id = ?")
-      .bind(mf[1], Number(mf[2])).first();
-    if (!f) return new Response("Not found", { status: 404 });
-    const bytes = Uint8Array.from(atob(f.data), c => c.charCodeAt(0));
-    return new Response(bytes, { headers: { "content-type": f.mime, "cache-control": "private, max-age=3600", "x-robots-tag": "noindex" } });
-  }
+  const me = path.match(/^\/api\/mentor-intake\/([1-9]\d{0,14})\/email$/);
+  if (me && request.method === "POST") return handleMentorEmailReport(request, env, Number(me[1]));
+  const mf = path.match(/^\/files\/m\/([0-9a-f]{32})\/([1-9]\d{0,14})$/);
+  if (mf) return serveMentorPhoto(env, mf[1], Number(mf[2]));
+  // Anything else under the mentors API / photo prefixes is a 404 (not the homepage).
+  if (path.startsWith("/files/m/")) return new Response("Not found", { status: 404, headers: { "cache-control": "no-store", "x-robots-tag": "noindex" } });
+  if (path.startsWith("/api/mentor-intake/")) return json({ ok: false, error: "not_found" }, 404);
   return null;
 }
 

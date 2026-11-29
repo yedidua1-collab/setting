@@ -64,3 +64,11 @@ CREATE TABLE IF NOT EXISTS mentor_intake_files (
   name TEXT,
   data TEXT NOT NULL                   -- base64 (resized in the browser)
 );
+
+-- Rate limiting for the mentors questionnaire endpoints (fixed windows). key = "<scope>:<sha256(salt|ip) cut to 32 hex>"
+-- or "global:intakes". Raw IPs are never stored. Rows older than 2 days are deleted on each intake.
+CREATE TABLE IF NOT EXISTS mentor_rate (
+  key TEXT PRIMARY KEY,
+  window_start INTEGER NOT NULL,       -- unix seconds, start of the current window
+  count INTEGER NOT NULL
+);

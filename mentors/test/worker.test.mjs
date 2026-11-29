@@ -23,7 +23,9 @@ const good = () => ({ full_name: "נועה בדיקה", phone: "050-1234567", em
   files: [{ kind: "photo", mime: "image/jpeg", name: "me.jpg", data: tinyJpeg }] });
 
 let env;
-before(() => { env = makeD1(); });
+// The functional tests below send many submissions from one (missing) IP, so limits are raised here;
+// the limits themselves are tested in security.test.mjs.
+before(() => { env = { ...makeD1(), MENTOR_INTAKE_PER_IP_HOUR: "1000", MENTOR_REPORT_PER_IP_HOUR: "1000", MENTOR_INTAKES_PER_DAY: "1000" }; });
 
 /* ---------- therapist site: behaviour identical to the previous commit ---------- */
 test("existing routes respond exactly like the previous worker", async () => {
