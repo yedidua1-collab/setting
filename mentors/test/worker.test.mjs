@@ -77,6 +77,18 @@ test("mentors pages are served, start/sample are noindex", async () => {
   assert.equal(photo.status, 200); assert.equal(photo.headers.get("content-type"), "image/jpeg");
 });
 
+test("served mentors pages never mention FormSubmit; the FAQ says answers are not emailed", async () => {
+  const e = { ...env, ADMIN_TOKEN: "x".repeat(40) };
+  for (const p of ["/mentors", "/mentors/start", "/mentors/sample", "/mentors/admin"]) {
+    const r = await worker.fetch(req(p), e, {});
+    assert.equal(r.status, 200, p);
+    assert.doesNotMatch(await r.text(), /formsubmit/i, p);
+  }
+  const faq = await (await worker.fetch(req("/mentors"), env, {})).text();
+  assert.ok(faq.includes("ולא נשלחות דרך שום שירות מייל חיצוני"), "FAQ states no external mail service");
+  assert.ok(!faq.includes("מגיע אליי במייל"), "old claim gone");
+});
+
 /* ---------- mentors questionnaire API ---------- */
 test("valid submission is stored with whitelisted answers, source and one photo", async () => {
   const r = await worker.fetch(post("/api/mentor-intake", { ...good(), unknown_field: "drop me", files: [...good().files, ...good().files] }), env, {});
