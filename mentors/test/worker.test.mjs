@@ -29,8 +29,9 @@ before(() => { env = { ...makeD1(), MENTOR_INTAKE_PER_IP_HOUR: "1000", MENTOR_RE
 
 /* ---------- therapist site: behaviour identical to the previous commit ---------- */
 test("existing routes respond exactly like the previous worker", async () => {
-  // Load the worker code from the commit before the backend change into a temp dir, next to the
-  // current assets, so this checks routing behaviour and not page content (copy edits stay allowed).
+  // Load the worker code from the commit before the mentors backend into a temp dir, with TODAY's assets.js:
+  // routing, status and headers must be identical, while page content comes from the current therapist source files
+  // (therapist copy keeps changing on main; that is not a routing change).
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "oldworker-"));
   fs.writeFileSync(path.join(dir, "worker.js"), execFileSync("git", ["show", "29b0c7c:worker/worker.js"], { cwd: root }));
   fs.copyFileSync(path.join(root, "worker/assets.js"), path.join(dir, "assets.js"));
@@ -49,6 +50,15 @@ test("existing routes respond exactly like the previous worker", async () => {
     assert.equal(b.status, a.status, label + " status");
     assert.deepEqual([...b.headers], [...a.headers], label + " headers");
     assert.deepEqual(Buffer.from(await b.arrayBuffer()), Buffer.from(await a.arrayBuffer()), label + " body");
+  }
+});
+
+test("served therapist and mentors pages equal their source files", async () => {
+  for (const [p, f] of [["/", "index.html"], ["/start", "start.html"], ["/explore", "explore.html"],
+    ["/mentors", "mentors/index.html"], ["/mentors/start", "mentors/start.html"], ["/mentors/sample", "mentors/sample.html"]]) {
+    const r = await worker.fetch(req(p), env, {});
+    assert.equal(r.status, 200, p);
+    assert.equal(await r.text(), fs.readFileSync(path.join(root, f), "utf8"), p + " == " + f);
   }
 });
 
@@ -77,7 +87,7 @@ test("mentors pages are served, start/sample are noindex", async () => {
   assert.equal(photo.status, 200); assert.equal(photo.headers.get("content-type"), "image/jpeg");
 });
 
-test("served mentors pages never mention FormSubmit; the FAQ says answers are not emailed", async () => {
+test("served mentors pages never mention FormSubmit; FAQ: database only, no notification, WhatsApp for urgent", async () => {
   const e = { ...env, ADMIN_TOKEN: "x".repeat(40) };
   for (const p of ["/mentors", "/mentors/start", "/mentors/sample", "/mentors/admin"]) {
     const r = await worker.fetch(req(p), e, {});
@@ -85,8 +95,11 @@ test("served mentors pages never mention FormSubmit; the FAQ says answers are no
     assert.doesNotMatch(await r.text(), /formsubmit/i, p);
   }
   const faq = await (await worker.fetch(req("/mentors"), env, {})).text();
-  assert.ok(faq.includes("ולא נשלחות דרך שום שירות מייל חיצוני"), "FAQ states no external mail service");
-  assert.ok(!faq.includes("מגיע אליי במייל"), "old claim gone");
+  const ans = faq.slice(faq.indexOf("מה קורה עם התשובות שלי בשאלון?"), faq.indexOf("</details>", faq.indexOf("מה קורה עם התשובות שלי בשאלון?")));
+  assert.ok(ans.includes("נשמרות רק במאגר הפניות של Setting, בלי שום שירות מייל חיצוני"), "FAQ: database only, no external mail service");
+  assert.ok(ans.includes("אין התראה אוטומטית"), "FAQ: says there is no automatic notification");
+  assert.match(ans, /<a class="js-wa" href="#"[^>]*>בוואטסאפ<\/a>/, "FAQ: WhatsApp link for urgent things (href set by the page script)");
+  for (const stale of ["מגיע אליי במייל", "ממשק ניהול", "FormSubmit"]) assert.ok(!ans.includes(stale), "FAQ: no '" + stale + "'");
 });
 
 /* ---------- mentors questionnaire API ---------- */
