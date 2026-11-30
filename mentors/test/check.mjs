@@ -67,6 +67,7 @@ for (const [w, h, tag] of [[390, 844, "mobile"], [1280, 860, "desktop"]]) {
     ok((await page.textContent("h1")).includes("את עוזרת"), "landing: gender toggle switches to feminine");
     await page.click('[data-set-g="m"]');
     ok((await page.getAttribute(".js-wa", "href")).startsWith("https://wa.me/972"), "landing: WhatsApp link set");
+    ok(await page.$$eval(".js-wa", as => as.length >= 3 && as.every(a => a.href.startsWith("https://wa.me/972"))), "landing: every WhatsApp link set, including the FAQ one");
     ok((await page.$$("a[href='/mentors/start']")).length >= 3, "landing: several CTAs to the questionnaire");
     ok(await page.isVisible("text=דוגמה להמחשה"), "landing: sample is labelled as an example");
     const text = await page.evaluate(() => document.body.innerText);
