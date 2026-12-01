@@ -8,7 +8,7 @@ description: "Use for any question about a codebase, its architecture, file rela
 > **Project policy (overrides anything below in this file):**
 > - Use only the pinned `graphifyy==0.9.124`. Never install, upgrade or run any other version: no `pip install graphifyy`, no `uv tool install --upgrade`, no `uvx graphifyy`, no `@latest`, no extras (`graphifyy[...]`). If `graphify --version` is not `0.9.124`, stop and tell the user.
 > - Code-only local AST mode. Never use or ask for an API key (ignore `GEMINI_API_KEY` / `GOOGLE_API_KEY` even if set) and never run the semantic pass (Part B) on docs, PDFs, papers, images or video: always take Part B's "Fast path" (empty semantic file).
-> - No HTML visualization: always behave as if `--no-viz` was given (graph.html loads scripts from public CDNs). `graphify-out/graph.json` and `GRAPH_REPORT.md` are enough.
+> - No HTML visualization (graph.html loads scripts from public CDNs). Build or refresh the code graph only with `GRAPHIFY_VIZ_NODE_LIMIT=0 graphify update .` (`graphify update` has no `--no-viz` flag; the variable is what stops graph.html). Prefix every other graphify command that can write HTML (e.g. `cluster-only`) with `GRAPHIFY_VIZ_NODE_LIMIT=0` as well, and never run `graphify export html`. `graphify-out/graph.json` and `GRAPH_REPORT.md` are enough.
 > - Never run `graphify install`, `graphify claude install` or `graphify hook install`, and never add graphify hooks to `.claude/settings.json` or git. `graphify-out/` is gitignored; do not commit it.
 
 Turn any folder of files into a navigable knowledge graph with community detection, an honest audit trail, and three outputs: interactive HTML, GraphRAG-ready JSON, and a plain-language GRAPH_REPORT.md.
