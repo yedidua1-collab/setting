@@ -1,5 +1,7 @@
 # graphify reference: transcribe video and audio
 
+> **Project policy: do not use.** Transcription needs the `graphifyy[video]` extra and downloads Whisper models from the network; video is outside code-only mode. This file is kept only as upstream reference; do not run its commands. See the project policy at the top of `SKILL.md`.
+
 Load this only when `detect` reported one or more `video` files. A corpus with no video never reads this.
 
 ### Step 2.5 - Transcribe video / audio files (only if video files detected)

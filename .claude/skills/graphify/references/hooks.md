@@ -1,5 +1,7 @@
 # graphify reference: commit hook and native CLAUDE.md integration
 
+> **Project policy: do not use.** `graphify hook install` adds git hooks and `graphify claude install` adds Claude Code hooks and edits CLAUDE.md. This file is kept only as upstream reference; do not run its commands. See the project policy at the top of `SKILL.md`.
+
 Load this when the user asked to install the post-commit hook or wire graphify into a project's CLAUDE.md.
 
 ## For git commit hook

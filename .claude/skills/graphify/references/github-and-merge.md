@@ -1,5 +1,7 @@
 # graphify reference: GitHub clone and cross-repo merge
 
+> **Project policy: do not use.** GitHub URLs (`graphify clone`) clone over the network into `~/.graphify/repos`, outside the repo, and `--backend` uses paid AI APIs. This file is kept only as upstream reference; do not run its commands. See the project policy at the top of `SKILL.md`.
+
 Load this when the user passed one or more `https://github.com/...` URLs, or named several local subfolders to merge into one graph.
 
 ### Step 0 - Clone GitHub repo(s) (only if a GitHub URL was given)

@@ -1,5 +1,7 @@
 # graphify reference: extra exports and benchmark
 
+> **Project policy:** never run `--neo4j-push`, `--falkordb-push` or `--mcp`, and never edit `claude_desktop_config.json`. Only local file exports that make no network calls may be used, and only when the user asks for them. See the project policy at the top of `SKILL.md`.
+
 Load this when the user passed one of the export flags (`--wiki`, `--neo4j`, `--neo4j-push`, `--falkordb`, `--falkordb-push`, `--svg`, `--graphml`, `--mcp`), or when the corpus is large enough for the token-reduction benchmark. Each step runs only for its own flag.
 
 ### Step 6b - Wiki (only if --wiki flag)

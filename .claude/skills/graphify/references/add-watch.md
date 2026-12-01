@@ -1,5 +1,7 @@
 # graphify reference: add a URL and watch a folder
 
+> **Project policy: do not use.** `/graphify add <url>` fetches from the network (yt-dlp, oEmbed, downloads) and `--watch` runs a background process. This file is kept only as upstream reference; do not run its commands. See the project policy at the top of `SKILL.md`.
+
 Load this when the user ran `/graphify add <url>` or passed `--watch`. Neither is part of the default build.
 
 ## For /graphify add
