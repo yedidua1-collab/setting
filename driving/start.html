@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>שאלון אפיון | דף נחיתה למורה נהיגה | הילוך</title>
+<meta name="description" content="שאלון אפיון של כרבע שעה לבניית דף נחיתה למורה נהיגה: אזורים, רכב, תלמידים, מחירים, המלצות ועיצוב.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1F2328">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Heebo:wght@800;900&display=swap" rel="stylesheet">
+<style>
+:root{--asphalt:#14161B;--ink:#2B2F36;--muted:#5E6570;--paper:#FBFAF6;--card:#fff;--green:#1E9E5A;--green-d:#16794A;--amber:#F2B33D;--line:#EBE2D0;--err:#C2412D}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Assistant,system-ui,sans-serif;background:var(--paper);color:var(--ink);line-height:1.6;font-size:17px}
+header{background:var(--asphalt);color:#fff;padding:18px 0 0}
+.wrap{max-width:720px;margin:0 auto;padding:0 18px}
+.top{display:flex;justify-content:space-between;align-items:center}
+.logo{font-weight:800;font-size:20px;color:#fff;text-decoration:none}
+.save{font-size:13px;color:#AEB5BD}
+.progress{height:8px;background:#353B43;margin-top:16px;position:relative}
+.bar{height:100%;background:#FC8786;width:0;transition:width .35s}
+.steps-label{font-size:13px;color:#AEB5BD;padding:10px 0 14px}
+main{padding:28px 0 120px}
+h1{font-size:28px;font-weight:800;color:var(--asphalt);margin-bottom:6px}
+.intro{color:var(--muted);margin-bottom:24px}
+.field{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 18px 20px;margin-bottom:12px}
+.field>label,.field>.q{display:block;font-weight:700;color:var(--asphalt);margin-bottom:4px}
+.req{color:var(--err)}
+.hint{font-size:14px;color:var(--muted);margin-bottom:10px}
+input[type=text],input[type=tel],input[type=email],textarea,select{width:100%;font:inherit;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:#FCFBF9;color:var(--ink)}
+textarea{min-height:96px;resize:vertical}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--green);background:#fff}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.opt{position:relative}
+.opt input{position:absolute;opacity:0;pointer-events:none}
+.opt span{display:inline-block;padding:9px 14px;border:1.5px solid var(--line);border-radius:999px;cursor:pointer;font-size:15px;background:#FCFBF9;user-select:none}
+.opt input:checked+span{background:var(--asphalt);color:#fff;border-color:var(--asphalt)}
+.opt input:focus-visible+span{outline:3px solid var(--amber)}
+.field.invalid{border-color:var(--err)}
+.field.invalid .err{display:block}
+.err{display:none;color:var(--err);font-size:14px;margin-top:6px}
+.nav{position:fixed;bottom:0;left:0;right:0;background:rgba(247,246,242,.96);border-top:1px solid var(--line);padding:12px 0;backdrop-filter:blur(6px)}
+.nav .wrap{display:flex;gap:10px;justify-content:space-between}
+.btn{font:inherit;font-weight:700;padding:13px 22px;border-radius:999px;border:2px solid var(--asphalt);background:transparent;color:var(--asphalt);cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+.btn-go{background:#FC8786;border-color:#FC8786;color:#26365C;flex:1}
+.btn[disabled]{opacity:.35;cursor:default}
+.summary{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;font-size:15px;max-height:360px;overflow:auto}
+.done-actions{display:grid;gap:10px;margin-top:18px}
+.wa{background:#25D366;border-color:#25D366;color:#fff}
+.ok{background:#E7F4EC;color:var(--green-d);border-radius:12px;padding:12px 16px;margin:14px 0;font-weight:500}
+.up{display:inline-block;cursor:pointer}.up input{position:absolute;opacity:0;width:1px;height:1px}.up span{display:inline-block;padding:11px 18px;border:1.5px dashed #C9BFA9;border-radius:999px;background:#FCFBF9;font-weight:700}.up input:focus-visible+span{outline:3px solid var(--amber)}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.thumbs img{width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}.thumbs .pdf{font-size:14px;background:#F5EFE0;border-radius:8px;padding:6px 10px}
+.ok.bad{background:#FBEAE6;color:#C2412D}
+.consent{display:flex;gap:10px;align-items:flex-start;font-size:15px;color:var(--muted)}
+.consent input{margin-top:5px;width:18px;height:18px;accent-color:var(--green)}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top"><a class="logo" href="/driving">הילוך</a><span class="save" id="saveState">התשובות נשמרות אוטומטית במכשיר</span></div>
+  </div>
+  <div class="progress" aria-hidden="true"><div class="bar" id="bar"></div></div>
+  <div class="wrap steps-label" id="stepLabel"></div>
+</header>
+
+<main><div class="wrap" id="app"></div></main>
+
+<div class="nav"><div class="wrap">
+  <button class="btn" id="back" type="button">→ הקודם</button>
+  <button class="btn btn-go" id="next" type="button">הבא ←</button>
+</div></div>
+
+<script>
+// ===== הגדרות: לעדכן לפני העלאה =====
+const EMAIL = "yedidua1@gmail.com";       // מקבל רק התראה שיש שאלון חדש
+const STORE_KEY = "hilukh_brief_v1";
+// =====================================
+
+/* מבנה השאלון: לערוך כאן בלבד. type: text|tel|email|textarea|radio|checks|select */
+const SECTIONS = [
+ { title:"קצת עליך", intro:"נתחיל בבסיס. אפשר לענות בקצרה, אני אשאל אם משהו לא ברור.", fields:[
+  {id:"name", label:"שם מלא", type:"text", req:true},
+  {id:"biz", label:"שם העסק (אם יש)", type:"text", hint:"למשל: \"אבי לימוד נהיגה\". אם אין, נשתמש בשם שלך."},
+  {id:"phone", label:"טלפון לוואטסאפ", type:"tel", req:true},
+  {id:"email", label:"אימייל", type:"email"},
+  {id:"voice", label:"איך לפנות אליך בטקסטים של הדף?", type:"radio", options:["בלשון זכר","בלשון נקבה"], req:true},
+  {id:"years", label:"כמה שנים אתה מלמד נהיגה?", type:"text"},
+  {id:"school", label:"לאיזה בית ספר לנהיגה אתה משויך?", type:"text", hint:"לפעמים תלמידים מחפשים לפי בית הספר."},
+  {id:"langs", label:"באילו שפות אתה מלמד?", type:"checks", options:["עברית","אנגלית","רוסית","ערבית","אמהרית","צרפתית","ספרדית","אחר"]},
+  {id:"story", label:"למה בחרת להיות מורה נהיגה?", type:"textarea", hint:"משפט או שניים במילים שלך. זה החלק שהכי מבדיל אותך מכל מורה אחר ברשימה."}
+ ]},
+ { title:"איפה ועל מה אתה מלמד", intro:"תלמידים מחפשים קודם כל לפי אזור וסוג רכב.", fields:[
+  {id:"areas", label:"ערים ושכונות שבהן אתה מלמד", type:"textarea", req:true, hint:"כמה שיותר ספציפי, ככה יותר קל להופיע בחיפוש מקומי. למשל: ירושלים: גילה, תלפיות, קטמון. גם מבשרת."},
+  {id:"pickup", label:"מאיפה אתה אוסף תלמידים?", type:"checks", options:["מהבית","מבית הספר/תיכון","מהעבודה","מתחנת רכבת/מרכזית","נקודת מפגש קבועה"]},
+  {id:"licenses", label:"אילו רישיונות אתה מלמד?", type:"checks", req:true, options:["B ידני","B אוטומט","אופנוע (A2/A1/A)","משאית C1","משאית C","אוטובוס D","טרקטור","רענון לבעלי רישיון","המרת רישיון זר"]},
+  {id:"car", label:"רכב הלימוד", type:"text", hint:"דגם ושנה, ומה טוב בו לתלמיד (חדש, ממוזג, חיישנים, מצלמה)."},
+  {id:"hours", label:"ימים ושעות פעילות", type:"text", hint:"כולל שישי או מוצאי שבת, אם רלוונטי."},
+  {id:"capacity", label:"מה מצב היומן כרגע?", type:"radio", options:["יש מקום לתלמידים חדשים","יש רשימת המתנה","משתנה מחודש לחודש"]}
+ ]},
+ { title:"התלמידים שלך", intro:"מי התלמיד שאתה הכי טוב איתו? הדף ידבר אליו ישירות.", fields:[
+  {id:"audience", label:"עם מי אתה עובד?", type:"checks", options:["נוער 16–18","סטודנטים וחיילים","מבוגרים שמתחילים מאוחר","חרדת נהיגה / פחד מהכביש","עולים חדשים","מגזר דתי/חרדי","תלמידים עם קשב/לקויות למידה","נשים שמעדיפות מורה אישה"]},
+  {id:"ideal", label:"תאר תלמיד שהיה לך כיף ללמד ושעבר בהצלחה", type:"textarea", hint:"בלי שמות. מי היה, ממה חשש, מה עבד איתו."},
+  {id:"diff", label:"3 דברים שתלמידים אומרים עליך", type:"textarea", req:true, hint:"למשל: סבלני, מסביר עד שמבינים, מגיע בזמן, רגוע גם כשמתבלבלים."},
+  {id:"method", label:"איך נראה התהליך אצלך, מהשיחה הראשונה ועד הטסט?", type:"textarea", hint:"נקודות קצרות זה מספיק."},
+  {id:"faq", label:"אילו שאלות תלמידים והורים שואלים אותך שוב ושוב?", type:"textarea", hint:"נהפוך אותן לשאלות נפוצות בדף, וכך תקבל פחות הודעות חוזרות."}
+ ]},
+ { title:"מחירים ושירותים", intro:"אין חובה להציג מחירים. בוחרים מה נוח לך.", fields:[
+  {id:"showPrice", label:"איך להציג מחירים בדף?", type:"radio", req:true, options:["מחיר מדויק","\"החל מ־\"","לא להציג, רק בשיחה"]},
+  {id:"price", label:"מחיר שיעור (40 דקות)", type:"text"},
+  {id:"packages", label:"חבילות, שיעור כפול או הנחות", type:"textarea"},
+  {id:"services", label:"מה עוד אתה מציע?", type:"checks", options:["עזרה בהוצאת טופס ירוק","הכוונה לתיאוריה","טסט פנימי","שיעור הכנה באזור הטסט","שיעור ניסיון","תשלום בביט/פייבוקס","קבלה/חשבונית מסודרת"]}
+ ]},
+ { title:"אמון והמלצות", intro:"הורה שבוחר מורה לילד שלו רוצה לראות הוכחות. מה יש לך?", fields:[
+  {id:"gbp", label:"יש לך פרופיל עסק בגוגל (מופיע במפות עם ביקורות)?", type:"radio", options:["כן, עם ביקורות","יש, אבל מעט ביקורות","אין לי","לא בטוח"]},
+  {id:"gbpLink", label:"קישור לפרופיל או לביקורות (אם יש)", type:"text"},
+  {id:"testimonials", label:"המלצות של תלמידים", type:"textarea", hint:"אפשר להדביק כאן צילומי מסך מוקלדים או משפטים. רק המלצות אמיתיות, עם אישור התלמיד."},
+  {id:"needPhotos", label:"אין לך תמונות טובות?", type:"checks", options:["צריך עזרה עם צילום"]}
+ ]},
+ { title:"תמונות וקבצים", intro:"מעלים פה, ישר מהטלפון. התמונות מוקטנות אוטומטית, אז אפשר לבחור אותן כמו שהן מהגלריה. אין חובה, אבל דף עם פנים ורכב אמיתיים עובד הרבה יותר טוב.", fields:[
+  {id:"f_me", label:"תמונה שלך", type:"files", kind:"me", accept:"image/*", hint:"רצוי ליד הרכב או בתוכו, באור יום."},
+  {id:"f_car", label:"רכב הלימוד", type:"files", kind:"car", accept:"image/*", multiple:true},
+  {id:"f_logo", label:"לוגו (אם יש)", type:"files", kind:"logo", accept:"image/*"},
+  {id:"f_students", label:"תמונות של תלמידים עם רישיון", type:"files", kind:"students", accept:"image/*", multiple:true, hint:"רק של תלמידים שאישרו לפרסם."},
+  {id:"f_doc", label:"קבצים נוספים", type:"files", kind:"doc", accept:"application/pdf,image/*", multiple:true, hint:"מחירון, המלצות בכתב, צילומי מסך של ביקורות. PDF או תמונה."}
+ ]},
+ { title:"איך תלמידים מגיעים אליך היום", intro:"כדי לדעת מה הדף צריך לעשות, צריך להבין מאיפה אתה מתחיל.", fields:[
+  {id:"sources", label:"מאיפה מגיעים תלמידים חדשים היום?", type:"checks", options:["מפה לאוזן","גוגל","פייסבוק","אינסטגרם","טיקטוק","אינדקסים (דפי זהב, B144, מידרג וכד׳)","בית הספר לנהיגה מפנה","קבוצות וואטסאפ / קהילה"]},
+  {id:"social", label:"קישורים לרשתות או לאתר קיים", type:"textarea"},
+  {id:"newPerMonth", label:"כמה תלמידים חדשים בערך בחודש?", type:"select", options:["","0–2","3–5","6–10","יותר מ־10"]},
+  {id:"goal", label:"מה הכי חשוב לך שהדף יעשה?", type:"checks", req:true, options:["יותר תלמידים חדשים","יותר תלמידים באזור מסוים","יותר אוטומט / ידני","פחות שאלות חוזרות בוואטסאפ","להיראות מקצועי מול הורים","להעלות מחיר בלי לאבד תלמידים"]}
+ ]},
+ { title:"עיצוב, פניות וסיום", intro:"כמעט סיימנו.", fields:[
+  {id:"style", label:"איזה אופי מתאים לך?", type:"radio", options:["רציני ומקצועי","חם ומשפחתי","צעיר ואנרגטי","שקט ומרגיע"]},
+  {id:"colors", label:"צבעים שאתה אוהב או שכבר יש לך (לוגו, רכב, שלט)", type:"text"},
+  {id:"likes", label:"דף או אתר שאהבת (גם לא של מורה נהיגה)", type:"text"},
+  {id:"channel", label:"איך תלמידים יפנו אליך?", type:"checks", req:true, options:["וואטסאפ","שיחת טלפון","טופס בדף"]},
+  {id:"formQs", label:"מה לשאול תלמיד בטופס הפנייה?", type:"checks", options:["עיר/שכונה","סוג רישיון","ידני או אוטומט","יש טופס ירוק?","עבר תיאוריה?","גיל","שעות נוחות","מי פונה: תלמיד או הורה"]},
+  {id:"domain", label:"כתובת אינטרנט (דומיין)", type:"radio", options:["יש לי כבר","רוצה עזרה לבחור","בינתיים בלי"]},
+  {id:"domainName", label:"שם הדומיין, אם יש", type:"text"},
+  {id:"package", label:"איזו חבילה מעניינת אותך?", type:"radio", options:["כרטיס ביקור דיגיטלי","דף נחיתה מלא","דף מלא + תוספת חודשית","עוד לא יודע, נדבר"]},
+  {id:"deadline", label:"עד מתי היית רוצה שהדף יעלה?", type:"text"},
+  {id:"notes", label:"משהו נוסף שחשוב שאדע?", type:"textarea"}
+ ]}
+];
+
+const PKG = {card:"כרטיס ביקור דיגיטלי", full:"דף נחיתה מלא", monthly:"דף מלא + תוספת חודשית"};
+const params = new URLSearchParams(location.search);
+let data = {}; let step = 0;
+try { const s = JSON.parse(localStorage.getItem(STORE_KEY) || "null"); if (s) { data = s.data || {}; step = s.step || 0; } } catch(e){}
+if (params.get("package") && PKG[params.get("package")] && !data.package) data.package = PKG[params.get("package")];
+if (params.get("ref")) data._ref = params.get("ref");
+
+const app = document.getElementById("app");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function persist(){ try { localStorage.setItem(STORE_KEY, JSON.stringify({data, step})); document.getElementById("saveState").textContent = "נשמר ✓"; } catch(e){ document.getElementById("saveState").textContent = ""; } }
+
+function fieldHTML(f){
+  const r = f.req ? ' <span class="req">*</span>' : "";
+  const h = f.hint ? `<p class="hint">${esc(f.hint)}</p>` : "";
+  const v = data[f.id];
+  let input = "";
+  if (["text","tel","email"].includes(f.type)) input = `<input id="${f.id}" type="${f.type}" value="${esc(v||"")}" ${f.type==="tel"?'inputmode="tel" autocomplete="tel"':""}${f.id==="name"?' autocomplete="name"':""}>`;
+  else if (f.type==="textarea") input = `<textarea id="${f.id}">${esc(v||"")}</textarea>`;
+  else if (f.type==="files") { const n = (FILES[f.id]||[]).length;
+    input = `<label class="up"><input type="file" id="${f.id}" accept="${f.accept}" ${f.multiple?"multiple":""}><span>📎 ${n ? "נבחרו "+n+" · להחלפה" : "בחירת "+(f.multiple?"קבצים":"קובץ")}</span></label><div class="thumbs" id="t_${f.id}"></div>`; }
+  else if (f.type==="select") input = `<select id="${f.id}">${f.options.map(o=>`<option ${v===o?"selected":""} value="${esc(o)}">${o||"בחירה"}</option>`).join("")}</select>`;
+  else { const t = f.type==="radio"?"radio":"checkbox"; const arr = Array.isArray(v)?v:[v];
+    input = `<div class="opts" role="${t==="radio"?"radiogroup":"group"}" aria-labelledby="q_${f.id}">${f.options.map(o=>`<label class="opt"><input type="${t}" name="${f.id}" value="${esc(o)}" ${arr.includes(o)?"checked":""}><span>${esc(o)}</span></label>`).join("")}</div>`; }
+  const lab = ["radio","checks"].includes(f.type) ? `<span class="q" id="q_${f.id}">${esc(f.label)}${r}</span>` : `<label for="${f.id}">${esc(f.label)}${r}</label>`;
+  return `<div class="field" data-id="${f.id}">${lab}${h}${input}<span class="err">שדה חובה</span></div>`;
+}
+
+const FILES = {};
+const MAX_FILES = 12;
+function showThumbs(id){
+  const box = document.getElementById("t_"+id); if (!box) return;
+  box.innerHTML = (FILES[id]||[]).map(f => f.type.startsWith("image/") ? `<img alt="" src="${URL.createObjectURL(f)}">` : `<span class="pdf">📄 ${esc(f.name)}</span>`).join("");
+}
+// מקטין תמונה בדפדפן (עד 1600 פיקסלים). PNG נשאר PNG בשביל שקיפות בלוגו.
+async function toBase64(file){
+  if (file.type === "application/pdf") {
+    if (file.size > 1_300_000) throw new Error("big");
+    const buf = new Uint8Array(await file.arrayBuffer()); let bin = ""; for (let i=0;i<buf.length;i+=0x8000) bin += String.fromCharCode(...buf.subarray(i,i+0x8000));
+    return { data: btoa(bin), mime: "application/pdf" };
+  }
+  const img = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const c = document.createElement("canvas"); c.width = Math.round(img.width*scale); c.height = Math.round(img.height*scale);
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  const mime = file.type === "image/png" ? "image/png" : "image/jpeg";
+  let url = c.toDataURL(mime, .85);
+  if (url.length > 1_700_000) url = c.toDataURL("image/jpeg", .7);
+  return { data: url.split(",")[1], mime };
+}
+
+function collect(){
+  if (step >= SECTIONS.length) return;
+  SECTIONS[step].fields.forEach(f=>{
+    if (f.type==="files") return;
+    if (f.type==="checks") data[f.id] = [...document.querySelectorAll(`input[name="${f.id}"]:checked`)].map(i=>i.value);
+    else if (f.type==="radio") { const c = document.querySelector(`input[name="${f.id}"]:checked`); data[f.id] = c ? c.value : ""; }
+    else { const el = document.getElementById(f.id); if (el) data[f.id] = el.value.trim(); }
+  });
+}
+
+function validate(){
+  let ok = true, first = null;
+  SECTIONS[step].fields.forEach(f=>{
+    if (!f.req) return; const v = data[f.id]; const empty = Array.isArray(v) ? !v.length : !v;
+    const box = document.querySelector(`.field[data-id="${f.id}"]`); box.classList.toggle("invalid", empty);
+    if (empty) { ok = false; first = first || box; }
+  });
+  if (first) first.scrollIntoView({behavior:"smooth", block:"center"});
+  return ok;
+}
+
+function summaryText(){
+  let t = "שאלון אפיון: דף נחיתה למורה נהיגה\n";
+  if (data._ref) t += "מקור הגעה: " + data._ref + "\n";
+  SECTIONS.forEach(s=>{
+    const lines = s.fields.map(f=>{ const v = data[f.id]; const val = Array.isArray(v) ? v.join(", ") : v; return val ? `• ${f.label}: ${val}` : null; }).filter(Boolean);
+    s.fields.filter(f=>f.type==="files" && (FILES[f.id]||[]).length).forEach(f=>lines.push(`• ${f.label}: ${FILES[f.id].length} קבצים`));
+    if (lines.length) t += `\n${s.title}\n` + lines.join("\n") + "\n";
+  });
+  return t;
+}
+
+function render(){
+  const total = SECTIONS.length;
+  document.getElementById("bar").style.width = Math.min(100, (step/total)*100) + "%";
+  const back = document.getElementById("back"), next = document.getElementById("next");
+  back.disabled = step === 0;
+  if (step < total){
+    const s = SECTIONS[step];
+    document.getElementById("stepLabel").textContent = `שלב ${step+1} מתוך ${total}`;
+    app.innerHTML = (step===0 ? `<h1>שאלון אפיון לדף נחיתה</h1><p class="intro">כרבע שעה. אפשר לעצור באמצע ולחזור, התשובות נשמרות בטלפון. שדות עם <span class="req">*</span> הם חובה, כל השאר רק אם יש לך מה להגיד.</p>` : "")
+      + `<h1 style="font-size:24px">${esc(s.title)}</h1><p class="intro">${esc(s.intro)}</p>` + s.fields.map(fieldHTML).join("");
+    next.textContent = step === total-1 ? "לסיכום ושליחה ←" : "הבא ←"; next.style.display = "";
+  } else {
+    document.getElementById("stepLabel").textContent = "סיכום";
+    const txt = summaryText();
+    app.innerHTML = `<h1>כמעט שם 🎉</h1><p class="intro">זה מה שכתבת. אפשר לחזור אחורה ולתקן, וכשהכול נראה טוב שולחים. התשובות והקבצים עולים ישר אליי, לא צריך לשלוח שום דבר בוואטסאפ.</p>
+      <div class="summary" id="sum">${esc(txt)}</div>
+      <label class="consent"><input type="checkbox" id="consent"> אני מאשר/ת שהפרטים ישמשו רק לבניית הדף שלי, ושההמלצות והתמונות שאשלח פורסמו באישור בעליהן.</label>
+      <input type="text" id="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+      <div class="done-actions">
+        <button class="btn btn-go" id="submit" type="button">שליחת השאלון</button>
+      </div><div id="msg"></div>`;
+    next.style.display = "none";
+    const msg = h => document.getElementById("msg").innerHTML = h;
+    const sub = document.getElementById("submit");
+    sub.addEventListener("click", async () => {
+      if (!document.getElementById("consent").checked) return msg('<p class="ok bad">צריך לסמן את האישור לפני השליחה.</p>');
+      sub.disabled = true; sub.textContent = "שולח את התשובות...";
+      const answers = {}; SECTIONS.forEach(s => s.fields.forEach(f => { const v = data[f.id]; if (f.type !== "files" && v && (v.length ?? 1)) answers[f.id] = v; }));
+      let res = null;
+      try {
+        const r = await fetch("/api/driving-brief", { method:"POST", headers:{"content-type":"application/json"},
+          body: JSON.stringify({ answers, ref: data._ref || "", website: document.getElementById("website").value }) });
+        res = await r.json();
+      } catch(e){}
+      if (!res || !res.ok) {
+        sub.disabled = false; sub.textContent = "לנסות שוב";
+        return msg('<p class="ok bad">משהו בשליחה לא עבד. התשובות שמורות בטלפון, אפשר לנסות שוב בעוד רגע.</p>');
+      }
+      const queue = []; SECTIONS.forEach(s => s.fields.forEach(f => { if (f.type === "files") (FILES[f.id]||[]).forEach(file => queue.push({file, kind:f.kind})); }));
+      let failed = 0;
+      for (let i = 0; i < queue.length; i++) {
+        sub.textContent = `מעלה קבצים ${i+1} מתוך ${queue.length}...`;
+        try {
+          const { data: b64, mime } = await toBase64(queue[i].file);
+          const r = await fetch(`/api/driving-brief/${res.id}/file`, { method:"POST", headers:{"content-type":"application/json"},
+            body: JSON.stringify({ token: res.token, kind: queue[i].kind, name: queue[i].file.name, mime, data: b64 }) });
+          if (!(await r.json()).ok) failed++;
+        } catch(e){ failed++; }
+      }
+      // התראה קצרה למייל שיש שאלון חדש (התוכן עצמו שמור באתר)
+      fetch("https://formsubmit.co/ajax/" + EMAIL, { method:"POST", headers:{"content-type":"application/json","accept":"application/json"},
+        body: JSON.stringify({ _subject: "הילוך: שאלון חדש #" + res.id + " – " + (data.name||""), _template:"box", "שאלון": "#" + res.id, "שם": data.name||"", "קבצים": String(queue.length - failed) }) }).catch(()=>{});
+      try { localStorage.removeItem(STORE_KEY); } catch(e){}
+      sub.hidden = true;
+      msg(`<p class="ok">הכול התקבל, תודה! ${queue.length ? `העלית ${queue.length - failed} קבצים. ` : ""}${failed ? `${failed} קבצים לא עלו (אולי גדולים מדי), אפשר לשלוח אותם אחר כך. ` : ""}הטיוטה הראשונה שלך בדרך, אחזור אליך כשהיא מוכנה.</p>`);
+    });
+  }
+  app.querySelectorAll("input,textarea,select").forEach(el => el.addEventListener("change", () => {
+    if (el.type === "file") {
+      const total = Object.entries(FILES).filter(([k])=>k!==el.id).reduce((n,[,v])=>n+v.length,0);
+      FILES[el.id] = [...el.files].slice(0, Math.max(0, MAX_FILES-total));
+      el.nextElementSibling.textContent = "📎 נבחרו " + FILES[el.id].length + " · להחלפה"; showThumbs(el.id); return;
+    }
+    collect(); persist(); }));
+  Object.keys(FILES).forEach(showThumbs);
+  window.scrollTo({top:0});
+}
+
+document.getElementById("next").addEventListener("click", () => { collect(); if (!validate()) return; step++; persist(); render(); });
+document.getElementById("back").addEventListener("click", () => { collect(); if (step>0) step--; persist(); render(); });
+render();
+</script>
+</body>
+</html>

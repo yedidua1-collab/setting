@@ -73,3 +73,25 @@ CREATE TABLE IF NOT EXISTS mentor_rate (
   window_start INTEGER NOT NULL,       -- unix seconds, start of the current window
   count INTEGER NOT NULL
 );
+
+-- Driving-instructor questionnaire (/driving/start). Also created lazily by the Worker on first submit.
+CREATE TABLE IF NOT EXISTS driving_briefs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  token TEXT NOT NULL DEFAULT '',      -- secret returned to the browser, required to attach files
+  full_name TEXT NOT NULL,
+  phone TEXT NOT NULL,
+  answers TEXT NOT NULL,               -- JSON of all answers (field ids from SECTIONS in driving/start.html)
+  ref TEXT,                            -- ?ref= source
+  status TEXT NOT NULL DEFAULT 'new',  -- new / in_progress / sketch_sent / live
+  notes TEXT
+);
+CREATE TABLE IF NOT EXISTS driving_brief_files (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  brief_id INTEGER NOT NULL REFERENCES driving_briefs(id),
+  kind TEXT NOT NULL,                  -- me / car / logo / students / other / doc
+  mime TEXT NOT NULL,                  -- image/jpeg|png|webp or application/pdf (checked from bytes)
+  name TEXT,
+  data TEXT NOT NULL,                  -- base64 (images resized in the browser)
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);

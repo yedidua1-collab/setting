@@ -37,3 +37,12 @@ Read a submission: `SELECT * FROM intakes ORDER BY created_at DESC`; images: `SE
 
 ## Portfolio
 Three works: עשירי (asiri-lxm4.netlify.app), פה שבת? (po-shabbat.netlify.app) and Setting itself. מערכת שי (shaipsy.com) is NOT shown until its official launch (Yedidya's decision 2026-11-09).
+
+## Driving instructors service "הילוך" (/driving)
+- `driving/index.html` – sales page for driving instructors (floating interactive phone demo, offer, X-vs-Y, accordion, pricing, FAQ + FAQPage JSON-LD). `WA_NUMBER` at the bottom script.
+- `driving/start.html` – questionnaire (8 steps, autosaved in localStorage). Questions live in `SECTIONS`. Step "תמונות וקבצים" uploads photos (resized in the browser to ≤1600px) and PDFs.
+- Flow (no WhatsApp): `POST /api/driving-brief` → row in `driving_briefs` (answers JSON, `ref` = source/CTA) and returns `{id, token}`; then one `POST /api/driving-brief/:id/file` per file (token required, type checked from bytes, ≤1.3MB, ≤12 files) → `driving_brief_files`. Email gets only a short "new brief #id" notice via FormSubmit.
+- Read a brief (from a Claude session with the Cloudflare connector, D1 `setting-leads`):
+  `SELECT id, created_at, full_name, phone, ref, answers FROM driving_briefs WHERE status='new' ORDER BY id DESC`
+  `SELECT id, kind, mime, name, data FROM driving_brief_files WHERE brief_id = ?` (base64).
+  Mark progress: `UPDATE driving_briefs SET status='in_progress' WHERE id = ?`.

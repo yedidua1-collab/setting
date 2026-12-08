@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>דף נחיתה למורה נהיגה | הילוך</title>
+<meta name="description" content="דף נחיתה למורה נהיגה: אזורי איסוף, ידני או אוטומט, ביקורות מגוגל וכפתור וואטסאפ עם הודעה מוכנה. שאלון של רבע שעה, תשלום חד־פעמי.">
+<meta name="theme-color" content="#14161B">
+<link rel="canonical" href="https://setting-site.yedidua1.workers.dev/driving">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="he_IL">
+<meta property="og:url" content="https://setting-site.yedidua1.workers.dev/driving">
+<meta property="og:title" content="הילוך | דף נחיתה למורה נהיגה">
+<meta property="og:description" content="תלמידים והורים מחפשים מורה נהיגה בגוגל. דף אחד שעונה להם על הכול, ושולח אותם אליך לוואטסאפ.">
+<meta name="twitter:card" content="summary">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Heebo:wght@800;900&display=swap" rel="stylesheet">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+ {"@type":"ProfessionalService","@id":"https://setting-site.yedidua1.workers.dev/driving#service","name":"הילוך – דפי נחיתה למורי נהיגה","url":"https://setting-site.yedidua1.workers.dev/driving","description":"בניית דפי נחיתה ואתרים למורי נהיגה ובתי ספר לנהיגה בישראל","areaServed":{"@type":"Country","name":"ישראל"},"founder":{"@type":"Person","name":"ידידיה אהרוני","jobTitle":"מפתח אתרים ואפליקציות","sameAs":["https://www.linkedin.com/in/yedidya-aharoni-1505b02a3"]},"parentOrganization":{"@type":"Organization","name":"Dida Systems","url":"https://dida-systems.yedidua1.workers.dev/"}},
+ {"@type":"FAQPage","mainEntity":[
+  {"@type":"Question","name":"אני לא מבין במחשבים. זה יסתדר?","acceptedAnswer":{"@type":"Answer","text":"כן. ממלאים שאלון בטלפון ושולחים תמונות בוואטסאפ. ידידיה כותב, בונה ומעלה, ואתה רק מאשר."}},
+  {"@type":"Question","name":"הדף יביא לי תלמידים?","acceptedAnswer":{"@type":"Answer","text":"אין הבטחות. הדף הופך מי שכבר שמע עליך או חיפש מורה באזור שלך לפנייה מסודרת בוואטסאפ, ועוזר להופיע בחיפוש מקומי בגוגל."}},
+  {"@type":"Question","name":"יש עלויות קבועות?","acceptedAnswer":{"@type":"Answer","text":"רק הדומיין, אם רוצים כתובת משלך. התוספת החודשית היא לא חובה."}}
+ ]}
+]}
+</script>
+<style>
+/* ===== טוקנים ===== */
+:root{
+  --bg:#FBFAF6; --surface:#fff; --ink:#1B2130; --body:#474646; --muted:#5E6472; --line:#EBE2D0; --soft:#F5EFE0;
+  --asphalt:#14161B; --coral:#FC8786; --coral-d:#F46A69; --navy:#26365C; --amber:#FBBF24; --green:#1FA855;
+  --r:12px; --shadow:0 6px 18px rgba(90,70,40,.06); --shadow-h:0 10px 26px rgba(90,70,40,.14);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Assistant,system-ui,sans-serif;background:var(--bg);color:var(--body);font-size:17px;line-height:1.65;overflow-x:hidden}
+@media(min-width:900px){body{font-size:19px}}
+a{color:inherit}
+img{max-width:100%;display:block}
+.wrap{max-width:1140px;margin:0 auto;padding:0 20px}
+h1,h2,h3{color:var(--ink);font-weight:800;letter-spacing:-.02em;line-height:1.12}
+h2{font-size:clamp(28px,4.6vw,46px);margin-bottom:14px}
+h2 .hl,.hl{color:var(--coral-d)}
+.sub{color:var(--muted);font-size:clamp(17px,2vw,20px);max-width:660px}
+section{padding:clamp(64px,9vw,110px) 0}
+.center{text-align:center}.center .sub{margin:0 auto}
+
+/* כפתורים */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-weight:800;font-size:17px;padding:14px 26px;border-radius:999px;text-decoration:none;border:0;cursor:pointer;transition:transform .15s,box-shadow .2s,background .2s}
+.btn:active{transform:scale(.96)}
+.btn-coral{background:var(--coral);color:var(--navy);box-shadow:0 8px 22px -6px rgba(252,135,134,.7);background-image:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.55) 50%,transparent 60%);background-size:260% 100%;background-position:120% 0}
+.btn-coral:hover{background-color:var(--coral-d)}
+.btn-ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.btn-ghost.light{color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.7)}
+.btn-wa{background:var(--green);color:#fff}
+@media (prefers-reduced-motion:no-preference){
+  .btn-coral{animation:shine 4.5s 1.5s infinite}
+  @keyframes shine{0%,70%{background-position:120% 0}100%{background-position:-60% 0}}
+  .pulse{animation:pulseRing 1.6s .6s 1}
+  @keyframes pulseRing{0%{box-shadow:0 0 0 0 rgba(252,135,134,.8)}100%{box-shadow:0 0 0 18px rgba(252,135,134,0)}}
+}
+
+/* ===== Header ===== */
+header{position:fixed;inset:0 0 auto;z-index:30;transition:background .25s,box-shadow .25s}
+header.scrolled{background:rgba(251,250,246,.88);backdrop-filter:blur(10px);box-shadow:0 1px 0 var(--line)}
+.nav{height:68px;display:flex;align-items:center;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:Heebo,sans-serif;font-weight:900;font-size:24px;color:#fff;transition:color .25s}
+header.scrolled .logo{color:var(--ink)}
+.mark{width:32px;height:32px;border-radius:10px;background:var(--coral);position:relative;flex:none}
+.mark::after{content:"";position:absolute;inset:6px 14px;background:repeating-linear-gradient(to bottom,var(--navy) 0 4px,transparent 4px 7px);border-radius:2px}
+.nav .btn{padding:10px 20px;font-size:15.5px}
+
+/* ===== Hero ===== */
+.hero{background:var(--asphalt);color:#E9EBEF;min-height:100dvh;padding:110px 0 70px;position:relative;overflow:hidden;display:flex;align-items:center}
+.hero::after{content:"";position:absolute;bottom:0;left:0;right:0;height:8px;background:repeating-linear-gradient(to left,var(--amber) 0 40px,transparent 40px 70px);opacity:.9}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center;width:100%}
+@media(max-width:900px){.hero-grid{grid-template-columns:1fr}}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:15px;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:5px 14px;margin-bottom:20px}
+.eyebrow i{width:8px;height:8px;border-radius:50%;background:var(--amber)}
+.hero h1{font-family:Heebo,sans-serif;font-weight:900;color:#fff;font-size:clamp(36px,5.6vw,62px);line-height:1.1;margin-bottom:16px}
+.hero h1 .hl{color:var(--coral)}
+.typed{min-height:3.2em;font-size:clamp(19px,2.3vw,24px);color:#C7CCD5;margin-bottom:28px}
+.typed b{color:#fff;font-weight:700}
+.caret{display:inline-block;width:2px;height:1.05em;background:var(--coral);vertical-align:-3px;margin-inline-start:2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.ctas{display:flex;flex-wrap:wrap;gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:30px}
+.chips span{border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:6px 14px;font-size:15px;color:#fff}
+
+/* טלפון מרחף */
+.stage{position:relative;perspective:1200px;display:flex;justify-content:center;padding:30px 0}
+.blob{position:absolute;width:420px;height:420px;border-radius:50%;background:linear-gradient(140deg,#FBBF24,#FB8C4B 45%,#FC6F86);top:50%;left:50%;transform:translate(-50%,-50%);opacity:.9}
+.ring{position:absolute;width:520px;height:520px;border-radius:50%;border:2px dashed rgba(31,168,85,.55);top:50%;left:50%;transform:translate(-50%,-50%)}
+.phone{position:relative;width:284px;height:576px;border-radius:44px;background:#1B2257;padding:11px;transform:rotateY(14deg) rotateX(5deg) rotateZ(-1.5deg);transform-style:preserve-3d;box-shadow:30px 40px 60px -24px rgba(19,24,58,.55),inset 0 0 0 2px #39408A;transition:transform .25s ease-out;z-index:2}
+.phone::before{content:"";position:absolute;top:18px;left:50%;transform:translateX(-50%);width:84px;height:22px;border-radius:999px;background:#0D1030;z-index:3}
+.phone.flash{box-shadow:30px 40px 60px -24px rgba(19,24,58,.55),0 0 0 6px rgba(252,135,134,.6)}
+.screen{width:100%;height:100%;border-radius:34px;background:#fff;overflow:hidden;display:flex;flex-direction:column;color:var(--ink);font-size:13.5px;line-height:1.45}
+.s-top{background:linear-gradient(160deg,#26365C,#1B2130);color:#fff;padding:44px 16px 16px;position:relative}
+.s-top::after{content:"";position:absolute;bottom:0;left:0;right:0;height:5px;background:repeating-linear-gradient(to left,var(--amber) 0 18px,transparent 18px 32px)}
+.live{position:absolute;top:44px;left:14px;font-size:10.5px;font-weight:800;color:#fff;display:flex;align-items:center;gap:4px}
+.live i{width:6px;height:6px;border-radius:50%;background:#3BE07F;animation:blink 1.2s infinite}
+.s-av{width:46px;height:46px;border-radius:50%;background:var(--coral);color:var(--navy);display:grid;place-items:center;font-weight:900;font-size:20px;margin-bottom:8px}
+.s-top b{font-size:16px;display:block}
+.s-top small{color:#C5CBE0;font-size:12px}
+.s-body{padding:12px 14px;flex:1;display:flex;flex-direction:column;gap:8px}
+.s-q{font-weight:800;font-size:12.5px;color:var(--muted)}
+.seg{display:flex;gap:6px}
+.seg button,.areas button{font:inherit;font-size:12.5px;font-weight:700;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 11px;cursor:pointer;color:var(--ink)}
+.seg button[aria-pressed=true],.areas button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink);animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{0%{transform:scale(.85)}100%{transform:scale(1)}}
+.areas{display:flex;flex-wrap:wrap;gap:6px}
+.s-row{display:flex;gap:8px;align-items:center;padding:7px 0;border-top:1px dashed var(--line);font-size:12.5px}
+.s-row .t{width:26px;height:26px;border-radius:8px;background:var(--soft);display:grid;place-items:center;flex:none}
+.s-cta{margin-top:auto;border:0;border-radius:12px;padding:11px;font:inherit;font-weight:800;background:var(--green);color:#fff;opacity:.4;transition:opacity .2s;cursor:not-allowed}
+.s-cta.on{opacity:1;cursor:pointer}
+.s-sent{font-size:12px;background:#E9F8EF;color:#146B39;border-radius:10px;padding:8px;display:none}
+.float-card{position:absolute;background:#fff;border-radius:14px;box-shadow:0 14px 30px -10px rgba(19,24,58,.35);padding:10px 12px;font-size:13px;color:var(--ink);display:flex;align-items:center;gap:9px;z-index:3;max-width:210px}
+.fc-wa{top:8%;right:-4%}.fc-src{bottom:16%;left:-6%}.fc-hint{bottom:-1%;right:8%;background:var(--ink);color:#fff;border-radius:999px;font-weight:700}
+.fc-av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;flex:none}
+.cap{position:absolute;bottom:-34px;left:0;right:0;text-align:center;font-size:13px;color:#9BA2AE}
+@media (prefers-reduced-motion:no-preference){
+  .phone{animation:sway 7s ease-in-out infinite}
+  .phone:hover,.phone.hold{animation:none;transform:rotateY(4deg) rotateX(2deg) rotateZ(0)}
+  @keyframes sway{0%,100%{transform:rotateY(18deg) rotateX(6deg) rotateZ(-1.5deg) translateY(0)}50%{transform:rotateY(6deg) rotateX(2deg) rotateZ(-.5deg) translateY(-8px)}}
+  .ring{animation:spin 40s linear infinite}
+  @keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+  .float-card{animation:float 5s ease-in-out infinite}
+  .fc-src{animation-duration:6.2s;animation-delay:-2s}.fc-hint{animation-duration:4.4s;animation-delay:-1s}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+}
+@media(max-width:520px){.stage{transform:scale(.84);margin:-30px 0}.blob{width:330px;height:330px}.ring{width:400px;height:400px}.fc-wa{right:-8%}.fc-src{left:-10%}}
+
+/* ===== כללי ===== */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:24px;box-shadow:var(--shadow);transition:box-shadow .2s,transform .2s}
+.card:hover{box-shadow:var(--shadow-h)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:40px}
+@media(max-width:860px){.grid3{grid-template-columns:1fr}}
+
+/* ההצעה */
+.offer{display:grid;grid-template-columns:1fr 1.2fr;gap:44px;margin-top:44px;align-items:start}
+@media(max-width:860px){.offer{grid-template-columns:1fr}.offer .ticks{order:2}}
+.ticks{list-style:none;display:grid;gap:12px}
+.ticks li{display:flex;gap:12px;align-items:flex-start}
+.ticks li::before{content:"✓";flex:none;width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:800;font-size:14px;margin-top:2px}
+.prose p{margin-bottom:14px}
+.prose strong{color:var(--coral-d);font-weight:700}
+.badge-wrap{display:flex;justify-content:center;margin-top:28px}
+.badge{position:relative;width:150px;height:150px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;text-align:center;line-height:1.15}
+.badge b{font-size:44px;font-family:Heebo,sans-serif;font-weight:900;display:block}
+.badge small{font-size:14px}
+.ribbon{position:absolute;bottom:-6px;left:50%;transform:translateX(-50%) rotate(-8deg);background:var(--coral);color:var(--navy);font-weight:800;font-size:14px;padding:5px 14px;border-radius:6px;white-space:nowrap}
+
+/* X ולא Y */
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:40px}
+@media(max-width:760px){.vs{grid-template-columns:1fr}}
+.vs .card h3{font-size:20px;margin-bottom:12px}
+.vs ul{list-style:none;display:grid;gap:10px}
+.vs .bad li::before{content:"✕ ";color:#B9473A;font-weight:800}
+.vs .good{border:2px solid var(--coral)}
+.vs .good li::before{content:"✓ ";color:var(--green);font-weight:800}
+
+/* מה כלול – אקורדיון */
+.included{background:var(--soft);border-block:1px solid var(--line)}
+.acc{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:40px;counter-reset:m}
+@media(max-width:760px){.acc{grid-template-columns:1fr}}
+.acc details{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;counter-increment:m;box-shadow:var(--shadow)}
+.acc summary{list-style:none;display:flex;align-items:center;gap:12px;cursor:pointer;font-weight:800;color:var(--ink)}
+.acc summary::-webkit-details-marker{display:none}
+.acc .ic{width:38px;height:38px;border-radius:10px;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:18px;flex:none}
+.acc summary::after{content:"";margin-inline-start:auto;width:9px;height:9px;border-left:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .2s}
+.acc details[open] summary::after{transform:rotate(135deg)}
+.acc summary span::before{content:counter(m) ". ";color:var(--coral-d)}
+.acc p{margin-top:10px;color:var(--muted);font-size:16.5px}
+
+/* תהליך */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:40px}
+@media(max-width:860px){.steps{grid-template-columns:1fr}}
+.step{position:relative;padding-top:60px}
+.step .n{position:absolute;top:20px;right:24px;font-family:Heebo,sans-serif;font-weight:900;font-size:30px;color:var(--coral-d)}
+.step h3{font-size:20px;margin-bottom:6px}
+.step p{color:var(--muted);font-size:16.5px}
+
+/* מחירים */
+.price{display:flex;flex-direction:column}
+.price .tier{font-size:14px;font-weight:800;color:var(--coral-d)}
+.price h3{font-size:21px;margin:4px 0}
+.price .amt{font-family:Heebo,sans-serif;font-size:42px;font-weight:900;color:var(--ink)}
+.price .amt small{font-family:Assistant,sans-serif;font-size:15px;font-weight:600;color:var(--muted)}
+.price ul{list-style:none;margin:14px 0 22px;flex:1}
+.price li{padding:7px 0;border-bottom:1px dashed var(--line);font-size:16px}
+.price.feat{border:2px solid var(--coral);position:relative}
+.price.feat::before{content:"הכי מבוקש";position:absolute;top:-13px;left:20px;background:var(--coral);color:var(--navy);font-weight:800;font-size:13px;padding:3px 12px;border-radius:999px}
+.note{font-size:15px;color:var(--muted);margin-top:18px}
+
+/* מי אני */
+.about{display:grid;grid-template-columns:auto 1fr;gap:30px;align-items:center}
+.me{width:130px;height:130px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-family:Heebo,sans-serif;font-size:50px;font-weight:900}
+@media(max-width:640px){.about{grid-template-columns:1fr}}
+
+/* שאלות */
+.faq details{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;margin-bottom:10px}
+.faq summary{font-weight:800;color:var(--ink);cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:12px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";color:var(--coral-d);font-size:24px;line-height:1}
+.faq details[open] summary::after{content:"–"}
+.faq p{margin-top:10px;color:var(--muted)}
+
+/* סיום */
+.final{background:var(--asphalt);color:#C7CCD5;text-align:center}
+.final h2{color:#fff}
+.final .ctas{justify-content:center;margin-top:28px}
+footer{background:#373837;color:#BDBDBA;padding:28px 0;font-size:14.5px}
+footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+footer a{color:#fff}
+
+/* דוק נייד */
+.dock{display:none}
+@media(max-width:760px){
+  .dock{display:grid;grid-template-columns:1.4fr 1fr;gap:8px;position:fixed;bottom:0;left:0;right:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(251,250,246,.95);backdrop-filter:blur(8px);border-top:1px solid var(--line);z-index:40;transform:translateY(110%);transition:transform .3s}
+  .dock.show{transform:none}
+  .dock .btn{padding:12px 10px;font-size:16px}
+  footer{padding-bottom:90px}
+}
+.reveal{opacity:1}
+@media (prefers-reduced-motion:no-preference){
+  .js .reveal{opacity:0;transform:translateY(10px);transition:opacity .5s,transform .5s}
+  .js .reveal.in{opacity:1;transform:none}
+}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add("js")</script>
+
+<!-- ===== Header ===== -->
+<header id="hdr">
+  <div class="wrap nav">
+    <a href="/driving" class="logo" aria-label="הילוך, לעמוד הבית"><span class="mark" aria-hidden="true"></span>הילוך</a>
+    <a class="btn btn-coral pulse" href="/driving/start" data-cta="header">לשאלון האפיון</a>
+  </div>
+</header>
+
+<main>
+<!-- ===== Hero ===== -->
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow"><i></i>דפי נחיתה ואתרים למורי נהיגה</span>
+      <h1>דף נחיתה למורה נהיגה, <span class="hl">שהופך חיפוש בגוגל להודעה בוואטסאפ</span></h1>
+      <p class="typed" aria-live="off"><span id="typed"></span><span class="caret" aria-hidden="true"></span></p>
+      <div class="ctas">
+        <a class="btn btn-coral" href="/driving/start" data-cta="hero">למילוי שאלון האפיון</a>
+        <a class="btn btn-ghost light js-wa" href="#" data-cta="hero-wa">שאלה קצרה בוואטסאפ</a>
+      </div>
+      <div class="chips" aria-label="מה מקבלים">
+        <span>שאלון של כרבע שעה</span><span>טיוטה ראשונה תוך כמה ימים</span><span>תשלום חד־פעמי</span><span>מותאם לטלפון ולגוגל</span>
+      </div>
+    </div>
+
+    <div class="stage" aria-label="הדגמה חיה של דף מורה נהיגה">
+      <div class="ring" aria-hidden="true"></div><div class="blob" aria-hidden="true"></div>
+      <div class="phone" id="phone">
+        <div class="screen">
+          <div class="s-top">
+            <span class="live"><i></i>LIVE</span>
+            <div class="s-av">א</div>
+            <b>אבי · מורה נהיגה בירושלים</b>
+            <small>12 שנות ניסיון · איסוף מהבית</small>
+          </div>
+          <div class="s-body">
+            <div class="s-q">על איזה רכב תרצה ללמוד?</div>
+            <div class="seg" data-k="car"><button type="button" aria-pressed="false">אוטומט</button><button type="button" aria-pressed="false">ידני</button></div>
+            <div class="s-q">מאיפה לאסוף אותך?</div>
+            <div class="areas" data-k="area"><button type="button" aria-pressed="false">גילה</button><button type="button" aria-pressed="false">תלפיות</button><button type="button" aria-pressed="false">בית הכרם</button><button type="button" aria-pressed="false">מבשרת</button></div>
+            <div class="s-row"><span class="t">🚗</span>אוטומט חדש, ממוזג, עם מצלמת רוורס</div>
+            <div class="s-row"><span class="t">⭐</span>ביקורות מגוגל מוצגות כאן</div>
+            <div class="s-sent" id="sent"></div>
+            <button class="s-cta" id="demoCta" type="button" disabled>לקביעת שיעור ראשון בוואטסאפ</button>
+          </div>
+        </div>
+      </div>
+      <div class="float-card fc-wa" aria-hidden="true"><span class="fc-av" style="background:#1FA855">W</span><span><b>פנייה חדשה</b><br>אוטומט · איסוף מגילה</span></div>
+      <div class="float-card fc-src" aria-hidden="true"><span class="fc-av" style="background:#26365C">G</span><span>הגיעה מ<b>חיפוש בגוגל</b></span></div>
+      <div class="float-card fc-hint" aria-hidden="true">👆 זה עובד, תלחץ</div>
+      <p class="cap">דוגמה להמחשה. אבי הוא מורה בדיוני.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== ההצעה ===== -->
+<section id="offer">
+  <div class="wrap">
+    <div class="center reveal">
+      <h2>דף נחיתה<br><span class="hl">שעונה לתלמיד לפני שהוא מתקשר</span></h2>
+      <p class="sub">כל השאלות שחוזרות אצלך בוואטסאפ מקבלות תשובה בדף, ומי שפונה אליך כבר יודע מה הוא רוצה.</p>
+    </div>
+    <div class="offer">
+      <ul class="ticks reveal">
+        <li>אזורי לימוד ונקודות איסוף, לפי שכונות</li>
+        <li>ידני, אוטומט, אופנוע, רענון והמרת רישיון זר</li>
+        <li>מי אתה, כמה שנים אתה מלמד, ובאילו שפות</li>
+        <li>רכב הלימוד, עם תמונה אמיתית</li>
+        <li>ביקורות מפרופיל העסק בגוגל</li>
+        <li>שאלות נפוצות על טופס ירוק, תיאוריה וטסט</li>
+        <li>כפתור וואטסאפ עם הודעה מוכנה</li>
+        <li>טופס קצר שמסנן פניות לפי אזור וסוג רישיון</li>
+        <li>מעקב: מאיפה הגיע כל תלמיד</li>
+      </ul>
+      <div class="prose reveal">
+        <p>רוב המורים שאני מכיר חיים על <strong>פה לאוזן</strong>, וזה עובד מצוין עד שהיומן מתחיל להתרוקן. אז מגלים שאין לאן לשלוח אנשים חוץ מאינדקס, ושם אתה עוד שורה ברשימה בין עשרים מורים אחרים.</p>
+        <p>הורה שמחפש מורה לילד שלו רוצה לראות פנים, רכב, ומה תלמידים קודמים אמרו. תלמיד בן 17 רוצה לדעת אם אוספים אותו מהבית ואם יש אוטומט. כשהדף עונה על זה, <strong>הפנייה שמגיעה אליך כבר חצי סגורה</strong>.</p>
+        <p>אתה לא כותב כלום. ממלאים שאלון בטלפון, שולחים לי כמה תמונות, ואני בונה ומעלה. כל מילה בדף עוברת אישור שלך לפני שהיא עולה.</p>
+      </div>
+    </div>
+    <div class="badge-wrap reveal"><div class="badge"><span><small>מחיר השקה ל־</small><b>10</b><small>המורים הראשונים</small></span><span class="ribbon">אחר כך המחיר עולה</span></div></div>
+  </div>
+</section>
+
+<!-- ===== X ולא Y ===== -->
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="center reveal"><h2>דף משלך<br><span class="hl">במקום עוד שורה באינדקס</span></h2></div>
+    <div class="vs">
+      <div class="card bad reveal"><h3>באינדקס</h3><ul>
+        <li>אתה ליד עשרים מורים אחרים, באותו עיצוב</li>
+        <li>מי שלוחץ מתקשר גם למתחרים</li>
+        <li>אין מקום לספר מה מבדיל אותך</li>
+        <li>אין לך מושג מאיפה הגיעה הפנייה</li>
+      </ul></div>
+      <div class="card good reveal"><h3>בדף של הילוך</h3><ul>
+        <li>רק אתה על המסך, עם השם, הפנים והרכב שלך</li>
+        <li>הלחיצה הולכת ישר לוואטסאפ שלך</li>
+        <li>הסיפור שלך והמלצות של תלמידים</li>
+        <li>כל פנייה מגיעה עם המקור שלה</li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== מה כלול ===== -->
+<section class="included" id="includes">
+  <div class="wrap">
+    <div class="center reveal"><h2>מה בונים בדף<br><span class="hl">ולמה כל חלק שם</span></h2><p class="sub">מבוסס על מה שתלמידים והורים בודקים כשהם בוחרים מורה נהיגה.</p></div>
+    <div class="acc">
+      <details class="reveal"><summary><span class="ic" aria-hidden="true">📍</span><span>אזורים ואיסוף</span></summary><p>שכונות וערים בטקסט אמיתי, כדי שגוגל יבין איפה אתה מלמד ויציג אותך למי שמחפש "מורה נהיגה ב..." באזור שלך.</p></details>
+      <details class="reveal"><summary><span class="ic" aria-hidden="true">🚗</span><span>סוגי רישיון ורכב</span></summary><p>ידני או אוטומט זו השאלה הראשונה כמעט תמיד. שמים אותה למעלה, עם תמונה של רכב הלימוד.</p></details>
+      <details class="reveal"><summary><span class="ic" aria-hidden="true">⭐</span><span>ביקורות והמלצות</span></summary><p>חיבור לפרופיל העסק בגוגל, ומשפטים של תלמידים שאישרו לפרסם. רק המלצות אמיתיות.</p></details>
+      <details class="reveal"><summary><span class="ic" aria-hidden="true">💬</span><span>וואטסאפ עם הודעה מוכנה</span></summary><p>התלמיד לוחץ ונפתחת הודעה עם האזור וסוג הרכב שבחר. אתה רואה מיד מי פונה ולמה, בלי חמש הודעות של "כמה עולה?".</p></details>
+      <details class="reveal"><summary><span class="ic" aria-hidden="true">📝</span><span>טופס פנייה קצר</span></summary><p>אזור, סוג רישיון, האם יש טופס ירוק, מתי נוח, ומי פונה: התלמיד או ההורה.</p></details>
+      <details class="reveal"><summary><span class="ic" aria-hidden="true">📊</span><span>מעקב מקור</span></summary><p>קישור נפרד לסטטוס, לאינסטגרם ולכרטיס הביקור, כדי לדעת מה באמת מביא תלמידים.</p></details>
+      <details class="reveal"><summary><span class="ic" aria-hidden="true">❓</span><span>שאלות נפוצות</span></summary><p>טופס ירוק, תיאוריה, טסט פנימי וכמה שיעורים בערך. נכתבות מתוך מה שתלמידים שואלים אותך בפועל.</p></details>
+      <details class="reveal"><summary><span class="ic" aria-hidden="true">⚡</span><span>מהירות, גוגל ונגישות</span></summary><p>נטען מהר גם בקליטה חלשה, בנוי כך שגוגל יבין אותו, וכולל הצהרת נגישות כמו שאתר של עסק בישראל צריך.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- ===== תהליך ===== -->
+<section id="how">
+  <div class="wrap">
+    <div class="center reveal"><h2>איך זה עובד, בתכלס</h2><p class="sub">אתה צריך לדעת ללמד נהיגה. את כל השאר אני עושה.</p></div>
+    <div class="steps">
+      <div class="card step reveal"><span class="n">1</span><h3>ממלאים שאלון</h3><p>כרבע שעה מהטלפון. אפשר לעצור באמצע ולחזור, התשובות נשמרות.</p></div>
+      <div class="card step reveal"><span class="n">2</span><h3>מקבלים טיוטה</h3><p>תוך כמה ימים אני שולח קישור לדף מוכן. אתה מעיר ואני מתקן עד שזה יושב טוב.</p></div>
+      <div class="card step reveal"><span class="n">3</span><h3>הדף עולה</h3><p>מחברים כתובת משלך, פרופיל עסק בגוגל וכפתור וואטסאפ, ומשתפים בסטטוס ובקבוצות.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== מחירים ===== -->
+<section id="pricing" style="background:var(--soft);border-block:1px solid var(--line)">
+  <div class="wrap">
+    <div class="center reveal"><h2>מחיר אחד, <span class="hl">בלי דמי ניהול</span></h2><p class="sub">שיעור נהיגה עולה היום בערך 160–240 ₪, ותלמיד חדש אחד נשאר אצלך לעשרות שיעורים. הדף מחזיר את עצמו מהר.</p></div>
+    <div class="grid3">
+      <div class="card price reveal"><span class="tier">מסלול פתיחה</span><h3>כרטיס ביקור דיגיטלי</h3><div class="amt">₪390 <small>חד־פעמי</small></div>
+        <ul><li>עמוד אחד עם תמונה, אזורים וסוגי רישיון</li><li>כפתורי וואטסאפ וחיוג</li><li>כתובת חינמית</li><li>סבב תיקונים אחד</li></ul>
+        <a class="btn btn-ghost" href="/driving/start?package=card" data-cta="price-card">אני רוצה את זה</a></div>
+      <div class="card price feat reveal"><span class="tier">החבילה המלאה</span><h3>דף נחיתה למורה נהיגה</h3><div class="amt">₪990 <small>חד־פעמי</small></div>
+        <ul><li>כל מה שבכרטיס הביקור</li><li>שאלות נפוצות, רכב, ביקורות והמלצות</li><li>טופס פנייה ומעקב מקור</li><li>התאמה לחיפוש מקומי בגוגל</li><li>דומיין משלך ופרופיל עסק בגוגל</li><li>שני סבבי תיקונים</li></ul>
+        <a class="btn btn-coral" href="/driving/start?package=full" data-cta="price-full">בוא נתחיל</a></div>
+      <div class="card price reveal"><span class="tier">תוספת חודשית, לא חובה</span><h3>שקט מהצד הטכני</h3><div class="amt">₪79 <small>לחודש</small></div>
+        <ul><li>עדכוני מחירים, אזורים ושעות</li><li>הוספת ביקורות חדשות</li><li>דוח חודשי קצר על כניסות ומקורות</li><li>מבטלים מתי שרוצים</li></ul>
+        <a class="btn btn-ghost" href="/driving/start?package=monthly" data-cta="price-monthly">לפרטים</a></div>
+    </div>
+    <p class="note center">הדומיין נרכש ישירות על שמך, בעלות שנתית נמוכה. המחירים הם מחירי השקה.</p>
+  </div>
+</section>
+
+<!-- ===== מי אני ===== -->
+<section id="about">
+  <div class="wrap about reveal">
+    <div class="me" aria-hidden="true">י</div>
+    <div>
+      <h2>נעים להכיר, <span class="hl">אני ידידיה</span></h2>
+      <p class="sub">אני בונה אתרים ואפליקציות לעסקים קטנים, תחת Dida Systems. בימים אלה אני בונה גם אפליקציה לניהול תלמידים למורי נהיגה, אז אני מכיר מקרוב את היומן, את הטסטים ואת ההודעות מההורים. כשאתה כותב לי, אני זה שעונה.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== שאלות ===== -->
+<section class="faq" id="faq" style="padding-top:0">
+  <div class="wrap" style="max-width:820px">
+    <h2 class="center reveal">שאלות שמורים שואלים</h2>
+    <details class="reveal"><summary>אני לא מבין במחשבים. זה יסתדר?</summary><p>כן. ממלאים שאלון בטלפון ושולחים תמונות בוואטסאפ. אני כותב, בונה ומעלה, ואתה רק מאשר.</p></details>
+    <details class="reveal"><summary>אין לי טקסטים מוכנים</summary><p>בשביל זה יש את השאלון. מהתשובות שלך אני כותב את כל הדף, בשפה שלך ולא בשפה של פרסומת.</p></details>
+    <details class="reveal"><summary>הדף יביא לי תלמידים?</summary><p>אין הבטחות, וכדאי לחשוד במי שמבטיח. מה שהדף עושה זה להפוך מי שכבר שמע עליך או חיפש מורה באזור שלך לפנייה מסודרת, ולעזור לך להופיע בחיפוש מקומי בגוגל.</p></details>
+    <details class="reveal"><summary>כמה זמן זה לוקח?</summary><p>טיוטה ראשונה בדרך כלל תוך כמה ימים מהרגע שהשאלון והתמונות אצלי.</p></details>
+    <details class="reveal"><summary>יש עלויות קבועות?</summary><p>רק הדומיין, אם רוצים כתובת משלך. התוספת החודשית היא לא חובה, ובלעדיה הדף ממשיך לעבוד.</p></details>
+  </div>
+</section>
+
+<!-- ===== סיום ===== -->
+<section class="final">
+  <div class="wrap">
+    <h2>מוכן להכניס להילוך ראשון?</h2>
+    <p class="sub" style="margin:0 auto">כרבע שעה של שאלון, ובעוד כמה ימים יש לך קישור לשלוח לכל מי ששואל "יש לך מספר של מורה נהיגה טוב?"</p>
+    <div class="ctas">
+      <a class="btn btn-coral" href="/driving/start" data-cta="final">למילוי שאלון האפיון</a>
+      <a class="btn btn-ghost light js-wa" href="#" data-cta="final-wa">שאלה קצרה בוואטסאפ</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 הילוך · דפי נחיתה למורי נהיגה · <a href="mailto:yedidua1@gmail.com">yedidua1@gmail.com</a></span>
+    <span>נבנה על ידי <a href="https://dida-systems.yedidua1.workers.dev/" rel="noopener">Dida Systems</a></span>
+  </div>
+</footer>
+
+<div class="dock" id="dock">
+  <a class="btn btn-coral" href="/driving/start" data-cta="dock">לשאלון האפיון</a>
+  <a class="btn btn-wa js-wa" href="#" data-cta="dock-wa">וואטסאפ</a>
+</div>
+
+<script>
+// ===== הגדרות =====
+const WA_NUMBER = "972527732544";
+const WA_TEXT = "היי ידידיה, הגעתי מהאתר של הילוך. אני מורה נהיגה ורציתי לשאול על דף נחיתה";
+// ==================
+const ref = new URLSearchParams(location.search).get("ref") || new URLSearchParams(location.search).get("utm_source");
+document.querySelectorAll(".js-wa").forEach(a => {
+  a.href = "https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(WA_TEXT + (ref ? " (מקור: " + ref + ")" : ""));
+  a.target = "_blank"; a.rel = "noopener";
+});
+// מעביר מקור ונקודת לחיצה לשאלון
+document.querySelectorAll('a[href^="/driving/start"]').forEach(a => {
+  const u = new URL(a.getAttribute("href"), location.origin);
+  u.searchParams.set("ref", (ref ? ref + "/" : "") + (a.dataset.cta || "link"));
+  a.href = u.pathname + u.search;
+});
+
+// Header ודוק
+const hdr = document.getElementById("hdr"), dock = document.getElementById("dock");
+const onScroll = () => { hdr.classList.toggle("scrolled", scrollY > 40); dock.classList.toggle("show", scrollY > innerHeight * .7); };
+addEventListener("scroll", onScroll, {passive:true}); onScroll();
+
+// הקלדה חיה
+const LINES = ["תלמידים מחפשים <b>מורה נהיגה</b> לפי עיר ושכונה.", "הורים רוצים לראות <b>פנים, רכב וביקורות</b> לפני שהם מתקשרים.", "הדף שלך עונה להם, והם <b>כותבים לך בוואטסאפ</b>."];
+const typed = document.getElementById("typed");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (reduce) typed.innerHTML = LINES.join(" ");
+else (async () => {
+  const strip = s => s.replace(/<[^>]+>/g, "");
+  for (let i = 0; ; i = (i + 1) % LINES.length) {
+    const plain = strip(LINES[i]);
+    for (let n = 1; n <= plain.length; n++) { typed.textContent = plain.slice(0, n); await new Promise(r => setTimeout(r, 48)); }
+    typed.innerHTML = LINES[i]; await new Promise(r => setTimeout(r, 2600));
+  }
+})();
+
+// דמו בטלפון
+const phone = document.getElementById("phone"), cta = document.getElementById("demoCta"), sent = document.getElementById("sent");
+const pick = {};
+document.querySelectorAll(".seg,.areas").forEach(g => g.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  g.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  pick[g.dataset.k] = b.textContent; phone.classList.add("hold","flash"); setTimeout(() => phone.classList.remove("flash"), 300);
+  const ready = pick.car && pick.area; cta.disabled = !ready; cta.classList.toggle("on", !!ready);
+}));
+cta.addEventListener("click", () => {
+  sent.style.display = "block";
+  sent.textContent = `✓ נשלח לאבי: "היי, אני מ${pick.area}, מחפש שיעורים על ${pick.car}. מתי יש מקום?"`;
+});
+
+// כניסה בגלילה
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), {threshold:.12});
+document.querySelectorAll(".reveal").forEach(el => io.observe(el));
+</script>
+</body>
+</html>
