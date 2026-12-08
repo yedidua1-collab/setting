@@ -6,64 +6,104 @@
 <title>שאלון אפיון | דף נחיתה למורה נהיגה | הילוך</title>
 <meta name="description" content="שאלון אפיון של כרבע שעה לבניית דף נחיתה למורה נהיגה: אזורים, רכב, תלמידים, מחירים, המלצות ועיצוב.">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#1F2328">
+<meta name="theme-color" content="#0D0E11">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Heebo:wght@800;900&display=swap" rel="stylesheet">
 <style>
-:root{--asphalt:#14161B;--ink:#2B2F36;--muted:#5E6570;--paper:#FBFAF6;--card:#fff;--green:#1E9E5A;--green-d:#16794A;--amber:#F2B33D;--line:#EBE2D0;--err:#C2412D}
+:root{--night:#0D0E11;--n2:#15171C;--n3:#1D2027;--txt:#ECEAE4;--muted:#A3A19B;--line:#2E3139;--gold:linear-gradient(135deg,#FFF1B8 0%,#F6D365 22%,#E3A92F 52%,#B47D12 78%,#F3CF63 100%);--g1:#FFF1B8;--g2:#F6D365;--g3:#E0A82E;--err:#FF8A7A;--ok:#7BE3A4}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:Assistant,system-ui,sans-serif;background:var(--paper);color:var(--ink);line-height:1.6;font-size:17px}
-header{background:var(--asphalt);color:#fff;padding:18px 0 0}
+body{font-family:Assistant,system-ui,sans-serif;background:var(--night);color:var(--txt);line-height:1.6;font-size:17px;min-height:100dvh;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-2;background:radial-gradient(70% 45% at 50% -5%,rgba(246,211,101,.22),transparent 70%),radial-gradient(60% 40% at 100% 100%,rgba(224,168,46,.10),transparent 70%),var(--night)}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+header{position:sticky;top:0;z-index:20;background:rgba(13,14,17,.8);backdrop-filter:blur(14px);border-bottom:1px solid rgba(246,211,101,.15);padding:14px 0 0}
 .wrap{max-width:720px;margin:0 auto;padding:0 18px}
 .top{display:flex;justify-content:space-between;align-items:center}
-.logo{font-weight:800;font-size:20px;color:#fff;text-decoration:none}
-.save{font-size:13px;color:#AEB5BD}
-.progress{height:8px;background:#353B43;margin-top:16px;position:relative}
-.bar{height:100%;background:linear-gradient(90deg,#F6D365,#E0A82E);box-shadow:0 0 12px rgba(246,211,101,.8);width:0;transition:width .35s}
-.steps-label{font-size:13px;color:#AEB5BD;padding:10px 0 14px}
-main{padding:28px 0 120px}
-h1{font-size:28px;font-weight:800;color:var(--asphalt);margin-bottom:6px}
-.intro{color:var(--muted);margin-bottom:24px}
-.field{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 18px 20px;margin-bottom:12px}
-.field>label,.field>.q{display:block;font-weight:700;color:var(--asphalt);margin-bottom:4px}
-.req{color:var(--err)}
-.hint{font-size:14px;color:var(--muted);margin-bottom:10px}
-input[type=text],input[type=tel],input[type=email],textarea,select{width:100%;font:inherit;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:#FCFBF9;color:var(--ink)}
-textarea{min-height:96px;resize:vertical}
-input:focus,textarea:focus,select:focus{outline:none;border-color:var(--green);background:#fff}
-.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.logo{display:flex;align-items:center;gap:10px;font-family:Heebo,sans-serif;font-weight:900;font-size:22px;color:#fff;text-decoration:none}
+.mark{width:28px;height:28px;border-radius:8px;background:var(--gold);position:relative;box-shadow:0 0 14px -3px rgba(246,211,101,.8)}
+.mark::after{content:"";position:absolute;inset:5px 12px;background:repeating-linear-gradient(to bottom,#2B1D02 0 3px,transparent 3px 6px)}
+.save{font-size:13px;color:var(--muted);transition:color .3s}
+.save.flash{color:var(--g2)}
+/* כביש ההתקדמות */
+.road{position:relative;height:30px;margin:14px 0 0;background:linear-gradient(#1C1E24,#24262D);border-top:1px solid #34373F}
+.road::before{content:"";position:absolute;top:50%;left:0;right:0;height:2px;transform:translateY(-50%);background:repeating-linear-gradient(to left,rgba(246,211,101,.35) 0 14px,transparent 14px 26px)}
+.bar{position:absolute;top:0;bottom:0;right:0;width:0;background:linear-gradient(to left,rgba(246,211,101,.0),rgba(246,211,101,.22));transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.car{position:absolute;top:50%;right:0;transform:translate(50%,-50%) scaleX(-1);font-size:22px;transition:right .7s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 0 8px rgba(246,211,101,.6))}
+.flag{position:absolute;top:50%;left:6px;transform:translateY(-50%);font-size:16px}
+.steps-label{display:flex;justify-content:space-between;font-size:13.5px;color:var(--muted);padding:9px 18px 11px}
+.steps-label b{color:var(--g2);font-weight:700}
+main{padding:30px 0 130px}
+.pane{animation:paneIn .55s cubic-bezier(.2,.8,.2,1)}
+@keyframes paneIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.kicker{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--g1);border:1px solid rgba(246,211,101,.35);background:rgba(246,211,101,.06);border-radius:999px;padding:4px 13px;margin-bottom:14px}
+.kicker i{width:7px;height:7px;border-radius:50%;background:var(--g2);box-shadow:0 0 8px var(--g2)}
+h1{font-family:Heebo,sans-serif;font-weight:900;font-size:clamp(28px,6vw,38px);line-height:1.1;color:#fff;margin-bottom:10px;letter-spacing:-.01em}
+h1 .gt{background:var(--gold);-webkit-background-clip:text;background-clip:text;color:transparent}
+.intro{color:var(--muted);margin-bottom:26px;font-size:17.5px}
+.cheer{display:flex;gap:10px;align-items:center;background:linear-gradient(135deg,rgba(246,211,101,.12),rgba(246,211,101,.03));border:1px solid rgba(246,211,101,.25);border-radius:14px;padding:10px 14px;margin-bottom:22px;color:var(--g1);font-weight:600;font-size:15.5px}
+.field{background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.02));border:1px solid var(--line);border-radius:18px;padding:18px 18px 20px;margin-bottom:12px;transition:border-color .25s,box-shadow .25s;animation:paneIn .5s both}
+.field:nth-child(3){animation-delay:.04s}.field:nth-child(4){animation-delay:.08s}.field:nth-child(5){animation-delay:.12s}.field:nth-child(6){animation-delay:.16s}.field:nth-child(7){animation-delay:.2s}
+.field:focus-within{border-color:rgba(246,211,101,.55);box-shadow:0 0 0 4px rgba(246,211,101,.08),0 14px 30px -18px rgba(0,0,0,.8)}
+.field>label,.field>.q{display:block;font-weight:700;color:#fff;margin-bottom:4px;font-size:17.5px}
+.req{color:var(--g2)}
+.hint{font-size:14.5px;color:var(--muted);margin-bottom:10px}
+input[type=text],input[type=tel],input[type=email],textarea,select{width:100%;font:inherit;padding:13px 15px;border:1.5px solid #353841;border-radius:13px;background:rgba(0,0,0,.28);color:#fff;transition:border-color .2s,background .2s}
+input::placeholder,textarea::placeholder{color:#6F6E69}
+select option{background:#1D2027}
+textarea{min-height:100px;resize:vertical}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--g2);background:rgba(0,0,0,.4)}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .opt{position:relative}
 .opt input{position:absolute;opacity:0;pointer-events:none}
-.opt span{display:inline-block;padding:9px 14px;border:1.5px solid var(--line);border-radius:999px;cursor:pointer;font-size:15px;background:#FCFBF9;user-select:none}
-.opt input:checked+span{background:var(--asphalt);color:#fff;border-color:var(--asphalt)}
-.opt input:focus-visible+span{outline:3px solid var(--amber)}
-.field.invalid{border-color:var(--err)}
+.opt span{display:inline-block;padding:9px 15px;border:1.5px solid #3A3D46;border-radius:999px;cursor:pointer;font-size:15.5px;background:rgba(255,255,255,.03);user-select:none;transition:all .18s}
+.opt span:hover{border-color:rgba(246,211,101,.6)}
+.opt input:checked+span{background:var(--gold);color:#2B1D02;border-color:transparent;font-weight:700;box-shadow:0 6px 16px -6px rgba(240,190,60,.8);animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{0%{transform:scale(.88)}100%{transform:scale(1)}}
+.opt input:focus-visible+span{outline:3px solid var(--g2);outline-offset:2px}
+.field.invalid{border-color:var(--err);animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .field.invalid .err{display:block}
 .err{display:none;color:var(--err);font-size:14px;margin-top:6px}
-.nav{position:fixed;bottom:0;left:0;right:0;background:rgba(247,246,242,.96);border-top:1px solid var(--line);padding:12px 0;backdrop-filter:blur(6px)}
+.nav{position:fixed;bottom:0;left:0;right:0;z-index:20;background:rgba(13,14,17,.85);backdrop-filter:blur(14px);border-top:1px solid rgba(246,211,101,.15);padding:12px 0 calc(12px + env(safe-area-inset-bottom))}
 .nav .wrap{display:flex;gap:10px;justify-content:space-between}
-.btn{font:inherit;font-weight:700;padding:13px 22px;border-radius:999px;border:2px solid var(--asphalt);background:transparent;color:var(--asphalt);cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
-.btn-go{background:linear-gradient(135deg,#FFF1B8 0%,#F6D365 22%,#E3A92F 52%,#B47D12 78%,#F3CF63 100%);border-color:transparent;color:#2B1D02;flex:1;box-shadow:0 8px 24px -8px rgba(240,190,60,.8),inset 0 0 0 1px rgba(255,236,170,.6)}
-.btn[disabled]{opacity:.35;cursor:default}
-.summary{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;font-size:15px;max-height:360px;overflow:auto}
+.btn{font:inherit;font-weight:800;padding:14px 22px;border-radius:999px;border:0;background:rgba(255,255,255,.05);color:var(--txt);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.22);cursor:pointer;text-decoration:none;display:inline-block;text-align:center;transition:transform .15s,filter .2s}
+.btn:active{transform:scale(.96)}
+.btn-go{background:var(--gold);background-size:200% 200%;color:#2B1D02;flex:1;box-shadow:0 0 0 1px rgba(255,236,170,.55) inset,0 10px 28px -8px rgba(240,190,60,.8),0 0 40px -8px rgba(246,211,101,.5);position:relative;overflow:hidden}
+.btn-go::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.75) 48%,transparent 60%);background-size:260% 100%;background-position:130% 0;mix-blend-mode:soft-light}
+.btn-go:hover{filter:brightness(1.07)}
+@media (prefers-reduced-motion:no-preference){.btn-go{animation:goldflow 6s ease-in-out infinite}.btn-go::after{animation:sheen 3.8s 1s infinite}}
+@keyframes goldflow{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@keyframes sheen{0%,55%{background-position:130% 0}100%{background-position:-40% 0}}
+.btn[disabled]{opacity:.3;cursor:default}
+.summary{white-space:pre-wrap;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:18px;padding:18px;font-size:15px;max-height:340px;overflow:auto;color:#D6D3CC;margin-bottom:16px}
 .done-actions{display:grid;gap:10px;margin-top:18px}
-.wa{background:#25D366;border-color:#25D366;color:#fff}
-.ok{background:#E7F4EC;color:var(--green-d);border-radius:12px;padding:12px 16px;margin:14px 0;font-weight:500}
-.up{display:inline-block;cursor:pointer}.up input{position:absolute;opacity:0;width:1px;height:1px}.up span{display:inline-block;padding:11px 18px;border:1.5px dashed #C9BFA9;border-radius:999px;background:#FCFBF9;font-weight:700}.up input:focus-visible+span{outline:3px solid var(--amber)}
-.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.thumbs img{width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}.thumbs .pdf{font-size:14px;background:#F5EFE0;border-radius:8px;padding:6px 10px}
-.ok.bad{background:#FBEAE6;color:#C2412D}
+.ok{background:rgba(123,227,164,.1);border:1px solid rgba(123,227,164,.35);color:var(--ok);border-radius:14px;padding:14px 16px;margin:14px 0;font-weight:600}
+.ok.bad{background:rgba(255,138,122,.08);border-color:rgba(255,138,122,.35);color:var(--err)}
+.up{display:inline-block;cursor:pointer}.up input{position:absolute;opacity:0;width:1px;height:1px}
+.up span{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border:1.5px dashed rgba(246,211,101,.5);border-radius:999px;background:rgba(246,211,101,.05);font-weight:700;color:var(--g1);transition:background .2s}
+.up:hover span{background:rgba(246,211,101,.12)}
+.up input:focus-visible+span{outline:3px solid var(--g2)}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.thumbs img{width:68px;height:68px;object-fit:cover;border-radius:12px;box-shadow:0 0 0 1.5px rgba(246,211,101,.5);animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+.thumbs .pdf{font-size:14px;background:rgba(255,255,255,.06);border-radius:10px;padding:7px 11px}
 .consent{display:flex;gap:10px;align-items:flex-start;font-size:15px;color:var(--muted)}
-.consent input{margin-top:5px;width:18px;height:18px;accent-color:var(--green)}
+.consent input{margin-top:5px;width:19px;height:19px;accent-color:#E0A82E}
+.done{text-align:center;padding-top:30px}
+.done .medal{width:110px;height:110px;margin:0 auto 22px;border-radius:50%;background:var(--gold);display:grid;place-items:center;font-size:50px;box-shadow:0 0 0 10px rgba(246,211,101,.1),0 0 60px rgba(246,211,101,.5);animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
+.confetti i{position:absolute;top:-12px;width:8px;height:14px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media (prefers-reduced-motion:reduce){.pane,.field{animation:none}.car,.bar{transition:none}}
+:focus-visible{outline:3px solid var(--g2);outline-offset:2px}
 </style>
 </head>
 <body>
 <header>
   <div class="wrap">
-    <div class="top"><a class="logo" href="/driving">הילוך</a><span class="save" id="saveState">התשובות נשמרות אוטומטית במכשיר</span></div>
+    <div class="top"><a class="logo" href="/driving"><span class="mark" aria-hidden="true"></span>הילוך</a><span class="save" id="saveState">התשובות נשמרות אוטומטית</span></div>
   </div>
-  <div class="progress" aria-hidden="true"><div class="bar" id="bar"></div></div>
-  <div class="wrap steps-label" id="stepLabel"></div>
+  <div class="road" aria-hidden="true"><div class="bar" id="bar"></div><span class="flag">🏁</span><span class="car" id="roadCar">🚗</span></div>
+  <div class="wrap steps-label"><span id="stepLabel"></span><span id="stepTime"></span></div>
 </header>
 
 <main><div class="wrap" id="app"></div></main>
@@ -146,6 +186,7 @@ const SECTIONS = [
  ]}
 ];
 
+const CHEERS = ["", "יופי, ההתחלה מאחורינו. עכשיו לדברים שתלמידים בודקים ראשונים.", "מעולה. מכאן זה החלק הכי כיפי: לספר עליך.", "חצי דרך. עוד קצת וסיימנו.", "התשובות שלך כבר נשמעות כמו דף. ממשיכים.", "תמונות אמיתיות זה מה שעושה את ההבדל. שווה עוד דקה פה.", "כמעט בקו הסיום.", "שלב אחרון. כבר רואים את הדגל 🏁"];
 const PKG = {card:"כרטיס ביקור דיגיטלי", full:"דף נחיתה מלא", monthly:"דף מלא + תוספת חודשית"};
 const params = new URLSearchParams(location.search);
 let data = {}; let step = 0;
@@ -156,7 +197,15 @@ if (params.get("ref")) data._ref = params.get("ref");
 const app = document.getElementById("app");
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
-function persist(){ try { localStorage.setItem(STORE_KEY, JSON.stringify({data, step})); document.getElementById("saveState").textContent = "נשמר ✓"; } catch(e){ document.getElementById("saveState").textContent = ""; } }
+function persist(){ const el = document.getElementById("saveState"); try { localStorage.setItem(STORE_KEY, JSON.stringify({data, step})); el.textContent = "נשמר ✓"; el.classList.add("flash"); clearTimeout(persist.t); persist.t = setTimeout(() => el.classList.remove("flash"), 900); } catch(e){ el.textContent = ""; } }
+function confetti(){
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const box = document.createElement("div"); box.className = "confetti";
+  const cols = ["#FFF1B8","#F6D365","#E0A82E","#B47D12","#ffffff"];
+  for (let i = 0; i < 90; i++) { const c = document.createElement("i"); c.style.left = Math.random()*100 + "vw"; c.style.background = cols[i % cols.length];
+    c.style.animationDuration = (2.2 + Math.random()*2) + "s"; c.style.animationDelay = (Math.random()*.6) + "s"; c.style.transform = `rotate(${Math.random()*360}deg)`; box.appendChild(c); }
+  document.body.appendChild(box); setTimeout(() => box.remove(), 5000);
+}
 
 function fieldHTML(f){
   const r = f.req ? ' <span class="req">*</span>' : "";
@@ -231,25 +280,30 @@ function summaryText(){
 
 function render(){
   const total = SECTIONS.length;
-  document.getElementById("bar").style.width = Math.min(100, (step/total)*100) + "%";
+  const pct = Math.min(100, (step/total)*100);
+  document.getElementById("bar").style.width = pct + "%";
+  document.getElementById("roadCar").style.right = `calc(${pct}% - ${pct/100*44}px + 14px)`;
+  const left = Math.max(1, Math.round((total - step) * 2));
+  document.getElementById("stepTime").textContent = step < total ? `עוד כ־${left} דק׳` : "";
   const back = document.getElementById("back"), next = document.getElementById("next");
   back.disabled = step === 0;
   if (step < total){
     const s = SECTIONS[step];
-    document.getElementById("stepLabel").textContent = `שלב ${step+1} מתוך ${total}`;
-    app.innerHTML = (step===0 ? `<h1>שאלון אפיון לדף נחיתה</h1><p class="intro">כרבע שעה. אפשר לעצור באמצע ולחזור, התשובות נשמרות בטלפון. שדות עם <span class="req">*</span> הם חובה, כל השאר רק אם יש לך מה להגיד.</p>` : "")
-      + `<h1 style="font-size:24px">${esc(s.title)}</h1><p class="intro">${esc(s.intro)}</p>` + s.fields.map(fieldHTML).join("");
+    document.getElementById("stepLabel").innerHTML = `שלב <b>${step+1}</b> מתוך ${total}`;
+    app.innerHTML = `<div class="pane">` + (step===0 ? `<span class="kicker"><i></i>שאלון אפיון · הילוך</span><h1>בוא נבנה לך <span class="gt">דף שמביא תלמידים</span></h1><p class="intro">כרבע שעה. אפשר לעצור באמצע ולחזור, התשובות נשמרות בטלפון. שדות עם <span class="req">*</span> הם חובה, כל השאר רק אם יש לך מה להגיד.</p>` : "")
+      + (CHEERS[step] ? `<div class="cheer">✨ ${esc(CHEERS[step])}</div>` : "")
+      + `<h1 style="font-size:clamp(24px,5vw,30px)">${esc(s.title)}</h1><p class="intro">${esc(s.intro)}</p>` + s.fields.map(fieldHTML).join("") + `</div>`;
     next.textContent = step === total-1 ? "לסיכום ושליחה ←" : "הבא ←"; next.style.display = "";
   } else {
-    document.getElementById("stepLabel").textContent = "סיכום";
+    document.getElementById("stepLabel").innerHTML = "<b>סיכום</b>";
     const txt = summaryText();
-    app.innerHTML = `<h1>כמעט שם 🎉</h1><p class="intro">זה מה שכתבת. אפשר לחזור אחורה ולתקן, וכשהכול נראה טוב שולחים. התשובות והקבצים עולים ישר אליי, לא צריך לשלוח שום דבר בוואטסאפ.</p>
+    app.innerHTML = `<div class="pane"><span class="kicker"><i></i>הגעת לקו הסיום</span><h1>כמעט שם <span class="gt">🎉</span></h1><p class="intro">זה מה שכתבת. אפשר לחזור אחורה ולתקן, וכשהכול נראה טוב שולחים. התשובות והקבצים עולים ישר אליי, לא צריך לשלוח שום דבר בוואטסאפ.</p>
       <div class="summary" id="sum">${esc(txt)}</div>
       <label class="consent"><input type="checkbox" id="consent"> אני מאשר/ת שהפרטים ישמשו רק לבניית הדף שלי, ושההמלצות והתמונות שאשלח פורסמו באישור בעליהן.</label>
       <input type="text" id="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
       <div class="done-actions">
-        <button class="btn btn-go" id="submit" type="button">שליחת השאלון</button>
-      </div><div id="msg"></div>`;
+        <button class="btn btn-go" id="submit" type="button">שליחת השאלון ✨</button>
+      </div><div id="msg"></div></div>`;
     next.style.display = "none";
     const msg = h => document.getElementById("msg").innerHTML = h;
     const sub = document.getElementById("submit");
@@ -282,8 +336,11 @@ function render(){
       fetch("https://formsubmit.co/ajax/" + EMAIL, { method:"POST", headers:{"content-type":"application/json","accept":"application/json"},
         body: JSON.stringify({ _subject: "הילוך: שאלון חדש #" + res.id + " – " + (data.name||""), _template:"box", "שאלון": "#" + res.id, "שם": data.name||"", "קבצים": String(queue.length - failed) }) }).catch(()=>{});
       try { localStorage.removeItem(STORE_KEY); } catch(e){}
-      sub.hidden = true;
-      msg(`<p class="ok">הכול התקבל, תודה! ${queue.length ? `העלית ${queue.length - failed} קבצים. ` : ""}${failed ? `${failed} קבצים לא עלו (אולי גדולים מדי), אפשר לשלוח אותם אחר כך. ` : ""}הטיוטה הראשונה שלך בדרך, אחזור אליך כשהיא מוכנה.</p>`);
+      sub.hidden = true; confetti();
+      document.getElementById("bar").style.width = "100%"; document.getElementById("roadCar").style.right = "calc(100% - 30px)";
+      app.innerHTML = `<div class="pane done"><div class="medal">🏁</div><h1>הכול <span class="gt">התקבל!</span></h1><p class="intro">תודה, ${esc(data.name||"")}. מכאן זה עליי. אני עובר על התשובות והתמונות, ותקבל ממני טיוטה ראשונה של הדף שלך תוך כמה ימים.</p><div id="msg"></div><a class="btn" href="/driving" style="margin-top:10px">חזרה לעמוד הראשי</a></div>`;
+      document.getElementById("back").style.display = "none";
+      msg(`<p class="ok">✓ ${queue.length ? `${queue.length - failed} קבצים עלו בהצלחה. ` : "התשובות נשמרו. "}${failed ? `${failed} קבצים לא עלו (אולי גדולים מדי), אפשר לשלוח אותם אחר כך.` : ""}</p>`);
     });
   }
   app.querySelectorAll("input,textarea,select").forEach(el => el.addEventListener("change", () => {
