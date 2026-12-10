@@ -300,7 +300,7 @@ function render(){
     app.innerHTML = `<div class="pane"><span class="kicker"><i></i>הגעת לקו הסיום</span><h1>כמעט שם <span class="gt">🎉</span></h1><p class="intro">זה מה שכתבת. אפשר לחזור אחורה ולתקן, וכשהכול נראה טוב שולחים. התשובות והקבצים עולים ישר אליי, לא צריך לשלוח שום דבר בוואטסאפ.</p>
       <div class="summary" id="sum">${esc(txt)}</div>
       <label class="consent"><input type="checkbox" id="consent"> אני מאשר/ת שהפרטים ישמשו רק לבניית הדף שלי, ושההמלצות והתמונות שאשלח פורסמו באישור בעליהן.</label>
-      <input type="text" id="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+      <input type="text" id="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none">
       <div class="done-actions">
         <button class="btn btn-go" id="submit" type="button">שליחת השאלון ✨</button>
       </div><div id="msg"></div></div>`;
