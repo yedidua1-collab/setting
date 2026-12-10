@@ -46,3 +46,7 @@ Three works: עשירי (asiri-lxm4.netlify.app), פה שבת? (po-shabbat.netli
   `SELECT id, created_at, full_name, phone, ref, answers FROM driving_briefs WHERE status='new' ORDER BY id DESC`
   `SELECT id, kind, mime, name, data FROM driving_brief_files WHERE brief_id = ?` (base64).
   Mark progress: `UPDATE driving_briefs SET status='in_progress' WHERE id = ?`.
+
+## Avi Daniel – driving instructor page (/avi-daniel)
+- `avi-daniel/index.html` – full document served as-is at `/avi-daniel` (noindex). Images are inline (data URIs). `avi-daniel/og.jpg` is served at `/avi-daniel/og.jpg`.
+- WhatsApp number and message are in the bottom script (`wa`). The page collects no data.
