@@ -7,5 +7,12 @@
   "workers_dev": true,
   "d1_databases": [
     { "binding": "DB", "database_name": "setting-leads", "database_id": "0bfeed9a-fad5-4b71-9cd4-d4cd5f39a0f4" }
-  ]
+  ],
+  // Preview deployments (`wrangler preview`, run by Workers Builds for non-main branches / PRs).
+  // Separate D1 so previews never touch production leads.
+  "previews": {
+    "d1_databases": [
+      { "binding": "DB", "database_name": "setting-leads-preview", "database_id": "421626bd-e5f8-4412-864e-023caebbd120" }
+    ]
+  }
 }
