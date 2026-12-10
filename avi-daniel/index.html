@@ -127,6 +127,39 @@ footer .acc{max-width:34em;margin:10px auto 0}
  .fab{display:none}footer{padding-bottom:30px}
 }
 </style>
+<style id="fx-style">
+/* Added layer: gentle life (shimmer, float, pulse) + music toggle. Off with "פחות תנועה" (html.calm) and prefers-reduced-motion. */
+.fx-music{position:fixed;inset-inline-end:16px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:31;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,201,60,.55);background:rgba(11,27,63,.88);color:var(--sun);display:none;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 8px 20px -8px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:.82;transition:opacity .2s}
+.fx-music:hover,.fx-music:focus-visible{opacity:1}
+.fx-music svg{width:20px;height:20px;fill:currentColor}
+.fx-music .off{display:none}
+.fx-music[aria-pressed="false"]{color:#9FB0D6;border-color:rgba(159,176,214,.45)}
+.fx-music[aria-pressed="false"] .on{display:none}.fx-music[aria-pressed="false"] .off{display:block}
+.fx-ready .fx-music{display:flex}
+html.calm .fx-music{display:none}
+@media (min-width:820px){.fx-music{bottom:20px}}
+@media (prefers-reduced-motion:reduce){.fx-ready .fx-music{display:none}}
+@media (prefers-reduced-motion:no-preference){
+ html:not(.calm) [data-cta=hero],html:not(.calm) [data-cta=final],html:not(.calm) [data-cta=fab]{position:relative;overflow:hidden;isolation:isolate}
+ html:not(.calm) [data-cta=hero]::after,html:not(.calm) [data-cta=final]::after,html:not(.calm) [data-cta=fab]::after{content:"";position:absolute;inset:-2px auto -2px 0;width:42%;z-index:-1;pointer-events:none;background:linear-gradient(100deg,rgba(255,201,60,0) 0%,rgba(255,224,140,.42) 50%,rgba(255,201,60,0) 100%);transform:translateX(-140%) skewX(-18deg);animation:fx-shine 4.2s ease-in-out infinite}
+ html:not(.calm) [data-cta=final]::after{animation-delay:1.4s}
+ html:not(.calm) [data-cta=fab]::after{animation-delay:2.2s}
+ html:not(.calm) [data-cta=hero],html:not(.calm) [data-cta=final]{animation:fx-glow 4.2s ease-in-out infinite}
+ html:not(.calm) [data-cta=hero] svg{animation:fx-float 3.6s ease-in-out infinite}
+ html:not(.calm) .strip b{animation:fx-float 4.8s ease-in-out infinite}
+ html:not(.calm) .strip div:nth-child(2) b{animation-delay:-1.2s}
+ html:not(.calm) .strip div:nth-child(3) b{animation-delay:-2.4s}
+ html:not(.calm) .strip div:nth-child(4) b{animation-delay:-3.6s}
+ html:not(.calm) header.top [data-cta=header]{position:relative}
+ html:not(.calm) header.top [data-cta=header]::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:0 0 0 0 rgba(255,201,60,.55);animation:fx-pulse 2.8s ease-out infinite}
+ html:not(.calm) .btn{transition:transform .15s}
+ html:not(.calm) .btn:active{transform:scale(.97)}
+}
+@keyframes fx-shine{0%,55%{transform:translateX(-140%) skewX(-18deg)}100%{transform:translateX(360%) skewX(-18deg)}}
+@keyframes fx-glow{0%,100%{box-shadow:0 0 0 0 rgba(255,201,60,0)}50%{box-shadow:0 0 22px 1px rgba(255,201,60,.32)}}
+@keyframes fx-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes fx-pulse{0%{box-shadow:0 0 0 0 rgba(255,201,60,.55)}70%,100%{box-shadow:0 0 0 12px rgba(255,201,60,0)}}
+</style>
 </head>
 <body>
 <a class="skip" href="#cta-final">דלג לפנייה</a>
@@ -257,6 +290,105 @@ const els=document.querySelectorAll(".reveal");
 if("IntersectionObserver" in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{threshold:.12});els.forEach(e=>io.observe(e))}else els.forEach(e=>e.classList.add("in"));
 const c=document.getElementById("calm");
 c.addEventListener("click",()=>{const on=document.documentElement.classList.toggle("calm");document.body.classList.toggle("calm",on);c.setAttribute("aria-pressed",on)});
+</script>
+<script id="fx-script">
+/* Added layer: tap feedback (short vibration + soft synthetic pop) and quiet generative ambient music.
+   Nothing makes sound or vibrates before the visitor's first touch/click/key. "פחות תנועה" and prefers-reduced-motion turn all of it off. */
+(()=>{
+const root=document.documentElement,KEY="avi-daniel-music";
+const rm=window.matchMedia?matchMedia("(prefers-reduced-motion: reduce)"):{matches:false};
+const quiet=()=>rm.matches||root.classList.contains("calm");
+const AC=window.AudioContext||window.webkitAudioContext;
+let ctx=null,touched=false,music=null;
+const pref=()=>{try{return localStorage.getItem(KEY)}catch(e){return null}};
+const setPref=v=>{try{localStorage.setItem(KEY,v)}catch(e){}};
+const wantMusic=()=>pref()!=="off";
+function audio(){
+  if(!AC||quiet())return null;
+  if(!ctx){try{ctx=new AC()}catch(e){return null}}
+  if(ctx.state==="suspended")ctx.resume().catch(()=>{});
+  return ctx;
+}
+function pop(){
+  const a=audio();if(!a)return;
+  const t=a.currentTime,o=a.createOscillator(),g=a.createGain();
+  o.type="sine";o.frequency.setValueAtTime(620,t);o.frequency.exponentialRampToValueAtTime(240,t+.09);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.13,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+.12);
+  o.connect(g).connect(a.destination);o.start(t);o.stop(t+.14);
+}
+function buzz(){if(!quiet()&&navigator.vibrate){try{navigator.vibrate(15)}catch(e){}}}
+/* Ambient: slow, soft triangle pads through a low-pass filter, cycling Fmaj7, Am7, Dm9, Cmaj7, with a rare high bell. */
+const CH=[[53,57,60,64],[57,60,64,67],[50,57,60,64],[48,55,59,64]];
+const hz=m=>440*Math.pow(2,(m-69)/12);
+function startMusic(){
+  if(music||!wantMusic()||!touched||document.hidden)return;
+  const a=audio();if(!a)return;
+  const out=a.createGain(),lp=a.createBiquadFilter();
+  lp.type="lowpass";lp.frequency.value=900;lp.Q.value=.4;
+  out.gain.setValueAtTime(.0001,a.currentTime);out.gain.exponentialRampToValueAtTime(.05,a.currentTime+3);
+  lp.connect(out).connect(a.destination);
+  let i=0;
+  const chord=()=>{
+    const t=a.currentTime,ns=CH[i++%CH.length];
+    ns.forEach((m,k)=>{[0,4].forEach(d=>{
+      const o=a.createOscillator(),g=a.createGain();
+      o.type="triangle";o.frequency.value=hz(m);o.detune.value=d+k;
+      g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.09,t+2.6);g.gain.exponentialRampToValueAtTime(.0001,t+9.5);
+      o.connect(g).connect(lp);o.start(t);o.stop(t+9.6);
+    })});
+    if(Math.random()<.45){
+      const o=a.createOscillator(),g=a.createGain(),bt=t+1.5+Math.random()*3;
+      o.type="sine";o.frequency.value=hz(ns[Math.floor(Math.random()*4)]+24);
+      g.gain.setValueAtTime(.0001,bt);g.gain.exponentialRampToValueAtTime(.05,bt+.04);g.gain.exponentialRampToValueAtTime(.0001,bt+3.2);
+      o.connect(g).connect(out);o.start(bt);o.stop(bt+3.3);
+    }
+  };
+  chord();
+  music={out,lp,timer:setInterval(chord,7000)};
+  root.dataset.fxMusic="on";
+}
+function stopMusic(){
+  if(!music)return;
+  const m=music;music=null;clearInterval(m.timer);
+  const t=ctx.currentTime;
+  m.out.gain.cancelScheduledValues(t);m.out.gain.setValueAtTime(Math.max(m.out.gain.value,.0001),t);m.out.gain.exponentialRampToValueAtTime(.0001,t+.6);
+  setTimeout(()=>{try{m.out.disconnect()}catch(e){}},800);
+  root.dataset.fxMusic="off";
+}
+/* Floating toggle, created here so the page markup stays as it was. */
+const b=document.createElement("button");
+b.type="button";b.className="fx-music";b.setAttribute("aria-label","מוזיקת רקע");b.title="מוזיקת רקע";
+b.setAttribute("aria-pressed",String(wantMusic()));
+b.innerHTML='<svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V6.2l10-2.2v11.3a3 3 0 1 1-2-2.8V7.3l-6 1.3v8.9a3 3 0 1 1-2-2.8z"/></svg><svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V9.8L3.3 4.1l1.4-1.4 16.6 16.6-1.4 1.4-4.6-4.6a3 3 0 1 1-4.3-2.2V11.8zM11 7.9V6.2l8-1.8v10.4l-2-2V7.3l-6 1.3z"/></svg>';
+b.addEventListener("click",()=>{
+  const on=!wantMusic();setPref(on?"on":"off");b.setAttribute("aria-pressed",String(on));
+  if(on){touched=true;startMusic()}else stopMusic();
+});
+document.body.appendChild(b);
+root.classList.add("fx-ready");
+/* First real gesture unlocks audio; music starts only if not turned off before. */
+const first=e=>{
+  if(!e.isTrusted)return;
+  if(ctx&&ctx.state==="suspended")ctx.resume().catch(()=>{});
+  if(touched)return;
+  touched=true;
+  if(e.target&&e.target.closest&&e.target.closest(".fx-music"))return;
+  startMusic();
+};
+["pointerdown","touchend","keydown","click"].forEach(t=>addEventListener(t,first,{capture:true,passive:true}));
+/* Feedback on every interactive element. */
+document.addEventListener("click",e=>{
+  if(!e.isTrusted||!e.target.closest)return;
+  if(!e.target.closest("a[href],button,summary"))return;
+  buzz();pop();
+});
+/* "פחות תנועה" and reduced-motion silence everything; turning calm off brings music back only if it was wanted. */
+const sync=()=>{if(quiet())stopMusic();else startMusic()};
+const calmBtn=document.getElementById("calm");
+if(calmBtn)calmBtn.addEventListener("click",()=>setTimeout(sync,0));
+if(rm.addEventListener)rm.addEventListener("change",sync);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)stopMusic();else sync()});
+})();
 </script>
 </body>
 </html>

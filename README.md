@@ -50,3 +50,4 @@ Three works: עשירי (asiri-lxm4.netlify.app), פה שבת? (po-shabbat.netli
 ## Avi Daniel – driving instructor page (/avi-daniel)
 - `avi-daniel/index.html` – full document served as-is at `/avi-daniel` (noindex). Images are inline (data URIs). `avi-daniel/og.jpg` is served at `/avi-daniel/og.jpg`.
 - WhatsApp number and message are in the bottom script (`wa`). The page collects no data.
+- Added layer (`#fx-style` in head, `#fx-script` before `</body>`): tap feedback (15ms vibration + soft WebAudio pop), quiet generative ambient music after the first gesture with a floating toggle (choice in localStorage `avi-daniel-music`), gold shimmer/glow on the "קבע שיעור" CTAs, float on the strip, pulse on the header button. The "פחות תנועה" button and prefers-reduced-motion turn all of it off.
