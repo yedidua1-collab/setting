@@ -2,6 +2,7 @@
 // and by `npx wrangler deploy`. Build step: `node build.mjs` (generates worker/assets.js).
 {
   "name": "setting-site",
+  "routes": [{ "pattern": "setting.didasystems.com", "custom_domain": true }],
   "main": "worker/worker.js",
   "compatibility_date": "2026-10-01",
   "workers_dev": true,
